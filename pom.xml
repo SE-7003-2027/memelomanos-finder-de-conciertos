@@ -149,6 +149,13 @@
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>${jacoco.version}</version>
+                <configuration>
+                    <excludes>
+                        <exclude>com/memelomanos/finderconciertos/FinderDeConciertosApplication.class</exclude>
+                        <exclude>com/memelomanos/finderconciertos/datosdeprueba/**</exclude>
+                        <exclude>com/memelomanos/conciertos/**</exclude>
+                    </excludes>
+                </configuration>
                 <executions>
                     <execution>
                         <id>preparar-agente</id>
@@ -164,13 +171,23 @@
                         </goals>
                     </execution>
                     <execution>
-                        <id>verificar-cobertura-agregador</id>
+                        <id>verificar-cobertura</id>
                         <phase>test</phase>
                         <goals>
                             <goal>check</goal>
                         </goals>
                         <configuration>
                             <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>LINE</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.78</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
                                 <rule>
                                     <element>CLASS</element>
                                     <includes>
