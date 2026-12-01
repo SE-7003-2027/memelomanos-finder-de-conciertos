@@ -72,6 +72,29 @@ Como requester (quien abre el PR):
 - Actualiza documentos como el README si es necesario
 - En la descripción, cierra los issues con `Closes #123`
 
+### Cómo correr las pruebas
+
+Backend, desde la raíz del repo:
+
+```bash
+./mvnw test
+```
+
+Frontend, desde `frontend/` (requiere Node 22.22.2 o superior):
+
+```bash
+npm ci
+npm test
+```
+
+`npm test` corre las pruebas de Vitest una sola vez y no necesita el
+backend levantado, porque `fetch` se simula en las pruebas. Para dejarlas
+corriendo mientras desarrollas usa `npm run test:watch`.
+
+Las pruebas del frontend viven en carpetas `__tests__/` junto al código
+que prueban. El job `Frontend` del CI las corre en cada PR y falla si
+alguna no pasa.
+
 ## Cobertura de pruebas
 
 El backend usa **JaCoCo** para medir la cobertura de pruebas automáticamente
