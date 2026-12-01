@@ -35,7 +35,7 @@ paths:
             type: string
         - name: fechaDesde
           in: query
-          description: Fecha inicial inclusiva para filtrar conciertos (YYYY-MM-DD)
+          description: Fecha inicial inclusiva (YYYY-MM-DD). Si se omite, se usa la fecha de hoy en Ciudad de México.
           required: false
           schema:
             type: string
@@ -189,6 +189,42 @@ paths:
                   - urlBusqueda
               example:
                 urlBusqueda: "https://www.superboletos.com/busqueda?query=Bad+Bunny"
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /conciertos/{id}/viagogo:
+    get:
+      summary: Generar URL de búsqueda en Viagogo
+      description: >
+        Genera una URL para buscar en Viagogo al artista
+        asociado al concierto. No consulta disponibilidad ni
+        recopila información de la plataforma externa.
+      tags:
+        - Conciertos
+      parameters:
+        - name: id
+          in: path
+          description: ID del concierto
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: URL de búsqueda generada exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  urlBusqueda:
+                    type: string
+                    format: uri
+                    description: URL para buscar al artista en Viagogo
+                required:
+                  - urlBusqueda
+              example:
+                urlBusqueda: "https://www.viagogo.com.mx/secure/Search?q=Bad+Bunny"
         '404':
           $ref: '#/components/responses/NoEncontrado'
 
@@ -753,6 +789,10 @@ components:
     Concierto:
       type: object
       properties:
+        disponible:
+          type: boolean
+          readOnly: true
+          description: Indica si el concierto está disponible, independientemente de su fecha.
         id:
           type: integer
           format: int64
