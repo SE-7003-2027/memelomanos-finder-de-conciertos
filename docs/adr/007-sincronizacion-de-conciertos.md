@@ -32,7 +32,7 @@ apuntando al concierto correcto.
 
 ### Reglas comunes y fallas de sincronización
 
-El [ADR-006 de arquitectura base](https://github.com/SE-7003-2027/memelomanos-finder-de-conciertos/pull/114)
+El [ADR-006 de arquitectura base](./006-integraciones-externas.md)
 define el contrato `ProveedorConciertos`, las credenciales en variables de
 entorno y cómo se aíslan los errores de cada proveedor. Los enlaces de búsqueda
 de Superboletos y Viagogo y el reproductor de SoundCloud quedan fuera de la
