@@ -141,6 +141,54 @@ try {
             </div>
           </dl>
 
+          <section
+          v-if="concierto.opcionesCompra?.length"
+          class="compra"
+          aria-label="Opciones de compra"
+          >
+          <h2>Entradas</h2>
+
+          <div class="lista-opciones">
+          <article
+          v-for="opcion in concierto.opcionesCompra"
+          :key="opcion.id"
+          class="opcion-compra"
+          >
+        <p>
+          <strong>{{ opcion.fuente }}</strong>
+
+        <span
+        v-if="opcion.esReventa"
+        class="etiqueta-reventa"
+        >
+        Reventa
+        </span>
+
+        <span
+        v-else
+        class="etiqueta-oficial"
+        >
+         Venta oficial
+        </span>
+        </p>
+
+        <p v-if="opcion.precioMinimo != null">
+        <strong>Precio desde:</strong> {{ opcion.precioMinimo }}
+        </p>
+
+        <a
+          v-if="opcion.url"
+          :href="opcion.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="boton-compra"
+        >
+        Comprar entradas
+        </a>
+        </article>
+        </div>
+        </section>
+
           <footer class="acciones">
             <BotonFavorito :concierto="concierto" />
             <a
@@ -150,7 +198,7 @@ try {
               rel="noopener noreferrer"
               class="boton-superboletos"
             >
-              Buscar también en Superboletos
+              Buscar en Superboletos
             </a>
 
             <p v-else-if="errorSuperboletos" class="texto-suave">
@@ -181,6 +229,75 @@ try {
 </template>
 
 <style scoped>
+.compra {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.compra h2 {
+  font-size: 22px;
+}
+
+.lista-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.opcion-compra {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+}
+
+.opcion-compra p {
+  margin: 0;
+}
+
+.etiqueta-reventa {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--color-acento-suave);
+  color: var(--color-acento);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.etiqueta-oficial {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #e0f2e9;
+  color: #176b3a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.boton-compra {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--color-acento);
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+  text-align: center;
+}
+
+.boton-compra:hover {
+  opacity: 0.9;
+}
+
 .boton-superboletos,
 .boton-viagogo {
   display: inline-block;
