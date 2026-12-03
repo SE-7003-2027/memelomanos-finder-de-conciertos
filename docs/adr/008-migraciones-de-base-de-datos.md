@@ -29,9 +29,9 @@ Usamos **Flyway** para crear y cambiar el esquema:
   con el nombre `V<número>__<descripcion>.sql`. Flyway las aplica en orden
   al arrancar la aplicación y anota cada una en la tabla
   `flyway_schema_history`.
-- `V1__esquema_inicial.sql` crea el esquema que ya teníamos: `concierto`,
-  `usuario`, `usuario_favoritos` y la restricción
-  `uk_concierto_fuente_id_externo`.
+- `V1__esquema_inicial.sql` crea el esquema que ya teníamos: `concierto`
+  (con `disponible`), `opcion_compra`, `usuario`, `usuario_favoritos` y la
+  restricción `uk_concierto_fuente_id_externo`.
 - Hibernate pasa a `ddl-auto: validate`: ya no cambia la base, solo revisa al
   arrancar que las entidades coincidan con ella. Si falta una migración, la
   aplicación no arranca, en lugar de fallar más tarde con un error de SQL.
