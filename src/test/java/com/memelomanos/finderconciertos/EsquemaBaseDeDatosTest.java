@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.memelomanos.finderconciertos.model.Concierto;
+import com.memelomanos.finderconciertos.model.OpcionCompra;
 import com.memelomanos.finderconciertos.model.Usuario;
 import com.memelomanos.finderconciertos.repository.ConciertoRepository;
 import com.memelomanos.finderconciertos.repository.UsuarioRepository;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
@@ -71,6 +73,21 @@ class EsquemaBaseDeDatosTest {
 
         assertThatThrownBy(() -> conciertoRepository.saveAndFlush(importado()))
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    @DisplayName("Guarda un concierto con sus opciones de compra y disponible por defecto")
+    void guardar_ConciertoConOpcionesDeCompra() {
+        Concierto concierto = importado();
+        concierto.agregarOpcionCompra(new OpcionCompra(
+                "ticketmaster", "https://www.ticketmaster.com.mx/evento", new BigDecimal("850.00"), false));
+        concierto.agregarOpcionCompra(new OpcionCompra(
+                "viagogo", "https://www.viagogo.com/evento", new BigDecimal("1200.50"), true));
+        conciertoRepository.saveAndFlush(concierto);
+
+        Concierto leido = conciertoRepository.findById(concierto.getId()).orElseThrow();
+        assertThat(leido.isDisponible()).isTrue();
+        assertThat(leido.getOpcionesCompra()).hasSize(2);
     }
 
     private static Concierto importado() {
