@@ -23,4 +23,8 @@ export default defineConfig({
       '/api': 'http://localhost:8080',
     },
   },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/__tests__/**/*.test.js'],
+  },
 })
