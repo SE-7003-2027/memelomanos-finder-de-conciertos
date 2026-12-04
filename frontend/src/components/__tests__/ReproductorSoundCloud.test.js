@@ -131,6 +131,33 @@ describe('carga', () => {
   })
 })
 
+describe('origen del perfil', () => {
+  function enlaceOtroArtista(wrapper) {
+    return wrapper.findAll('a').find((a) => a.text().includes('¿No es este artista?'))
+  }
+
+  it('ofrece buscar a otro artista si el perfil se encontro de forma automatica', async () => {
+    obtenerSoundCloudArtista.mockResolvedValue({ ...PERFIL, origen: 'automatico' })
+    const wrapper = montar()
+
+    await abrir(wrapper)
+
+    const enlace = enlaceOtroArtista(wrapper)
+    expect(enlace).toBeDefined()
+    expect(enlace.attributes('href')).toBe('https://soundcloud.com/search/people?q=Banda%20A')
+    expect(enlace.attributes('rel')).toContain('noopener')
+  })
+
+  it.each(['manual', 'api', undefined])('no lo ofrece con origen %s', async (origen) => {
+    obtenerSoundCloudArtista.mockResolvedValue({ ...PERFIL, origen })
+    const wrapper = montar()
+
+    await abrir(wrapper)
+
+    expect(enlaceOtroArtista(wrapper)).toBeUndefined()
+  })
+})
+
 describe('pistas', () => {
   it('al elegir una pista el widget la reproduce y baja de alto', async () => {
     obtenerSoundCloudArtista.mockResolvedValue(PERFIL)
@@ -184,7 +211,10 @@ describe('sin perfil', () => {
 
     await abrir(wrapper)
 
-    expect(wrapper.text()).toContain('Este artista no tiene perfil en SoundCloud.')
+    expect(wrapper.text()).toContain('No encontramos a Banda A en SoundCloud.')
+    const buscar = wrapper.findAll('a').find((a) => a.text().includes('Buscar en SoundCloud'))
+    expect(buscar.attributes('href')).toBe('https://soundcloud.com/search/people?q=Banda%20A')
+    expect(buscar.attributes('target')).toBe('_blank')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(botonConTexto(wrapper, 'Intentar de nuevo')).toBeUndefined()
     expect(wrapper.find('iframe').exists()).toBe(false)
@@ -204,7 +234,7 @@ describe('error', () => {
     expect(alerta.text()).toContain('No pudimos cargar SoundCloud.')
     expect(alerta.text()).toContain('El servidor tuvo un problema.')
     expect(botonConTexto(wrapper, 'Intentar de nuevo')).toBeDefined()
-    expect(wrapper.text()).not.toContain('Este artista no tiene perfil')
+    expect(wrapper.text()).not.toContain('No encontramos a')
   })
 
   it('tambien muestra el error cuando no hay conexion', async () => {
