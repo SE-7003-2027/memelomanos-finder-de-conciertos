@@ -1,5 +1,6 @@
 package com.memelomanos.finderconciertos.controller;
 
+import com.memelomanos.finderconciertos.model.PaginaConciertosResponse;
 import com.memelomanos.finderconciertos.integracion.superboletos.SuperboletosProveedor;
 import com.memelomanos.finderconciertos.integracion.viagogo.ViagogoProveedor;
 import com.memelomanos.finderconciertos.model.Concierto;
@@ -37,14 +38,17 @@ public class ConciertoController {
         this.viagogoProveedor = viagogoProveedor;
     }
 
+
     @GetMapping("/conciertos")
-    public List<Concierto> buscar(
+    public PaginaConciertosResponse buscar(
         @RequestParam(required = false) String artista,
         @RequestParam(required = false) String ciudad,
         @RequestParam(required = false)
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
         @RequestParam(required = false)
-        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta) {
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta,
+        @RequestParam(defaultValue = "0") int pagina,
+        @RequestParam(defaultValue = "20") int tamano) {
 
     if (fechaDesde != null && fechaHasta != null
             && fechaDesde.isAfter(fechaHasta)) {
@@ -52,7 +56,18 @@ public class ConciertoController {
                 "La fechaDesde no puede ser posterior a fechaHasta");
     }
 
-    return conciertoService.buscar(artista, ciudad, fechaDesde, fechaHasta);
+    if (pagina < 0) {
+        throw new IllegalArgumentException(
+                "La pagina no puede ser negativa");
+    }
+
+    if (tamano < 1 || tamano > 100) {
+        throw new IllegalArgumentException(
+                "El tamano debe estar entre 1 y 100");
+    }
+
+    return conciertoService.buscarPaginado(
+            artista, ciudad, fechaDesde, fechaHasta, pagina, tamano);
     }
 
     @GetMapping("/conciertos/{id}")

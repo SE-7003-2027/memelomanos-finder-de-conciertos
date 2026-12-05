@@ -13,11 +13,12 @@ paths:
     get:
       summary: Buscar conciertos
       description: >
-        Obtiene la lista global de conciertos disponibles.
+        Obtiene una página de conciertos disponibles.
         Permite filtrar por artista, ciudad, fecha inicial y fecha final.
         Busca coincidencias parciales para artista y ciudad e ignora mayúsculas
         y minúsculas. Los filtros enviados se aplican conjuntamente.
         Las fechas son inclusivas y los resultados se ordenan por fecha ascendente.
+        La paginación comienza en 0 y devuelve 20 elementos por defecto.
       tags:
         - Conciertos
       parameters:
@@ -47,21 +48,37 @@ paths:
           schema:
             type: string
             format: date
+        - name: pagina
+          in: query
+          description: Número de página (comienza en 0)
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: tamano
+          in: query
+          description: Cantidad de conciertos por página (entre 1 y 100)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
       responses:
         '200':
-          description: Lista de conciertos obtenida exitosamente
+          description: Página de conciertos obtenida exitosamente
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Concierto'
+                $ref: '#/components/schemas/PaginaConciertos'
         '400':
-          description: Fecha inválida o rango de fechas incorrecto
+          description: Parámetros de paginación o filtros inválidos
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+
 
     post:
       summary: Crear un concierto
@@ -776,6 +793,36 @@ components:
             timestamp: "2026-10-01T12:00:00"
 
   schemas:
+
+    PaginaConciertos:
+      type: object
+      description: Respuesta paginada de la búsqueda de conciertos
+      properties:
+        contenido:
+          type: array
+          description: Conciertos incluidos en la página actual
+          items:
+            $ref: '#/components/schemas/Concierto'
+        pagina:
+          type: integer
+          description: Número de página actual (comienza en 0)
+        tamano:
+          type: integer
+          description: Cantidad de elementos por página
+        totalElementos:
+          type: integer
+          format: int64
+          description: Cantidad total de conciertos que coinciden con los filtros
+        totalPaginas:
+          type: integer
+          description: Cantidad total de páginas disponibles
+      required:
+        - contenido
+        - pagina
+        - tamano
+        - totalElementos
+        - totalPaginas
+
     Error:
       type: object
       description: Forma comun de todas las respuestas de error de la API.
