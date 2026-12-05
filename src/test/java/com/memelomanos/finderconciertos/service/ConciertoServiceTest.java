@@ -8,6 +8,7 @@ import com.memelomanos.finderconciertos.model.Concierto;
 import com.memelomanos.finderconciertos.model.ConciertoRequest;
 import com.memelomanos.finderconciertos.repository.ConciertoRepository;
 import com.memelomanos.finderconciertos.repository.UsuarioRepository;
+import com.memelomanos.finderconciertos.model.PaginaConciertosResponse;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
@@ -17,6 +18,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
@@ -108,4 +113,62 @@ public class ConciertoServiceTest {
         assertEquals("Coldplay", resultado.getArtista());
         verify(conciertoRepository, times(1)).save(any(Concierto.class));
     }
+
+    @Test
+    void buscarPaginado_DebeRetornarPaginaConMetadatos() {
+    Concierto primero = new Concierto();
+    primero.setArtista("Coldplay");
+
+    Concierto segundo = new Concierto();
+    segundo.setArtista("Queen");
+
+    Pageable solicitud = PageRequest.of(1, 2,
+            Sort.by(Sort.Direction.ASC, "fecha")
+                    .and(Sort.by(Sort.Direction.ASC, "id")));
+
+    Page<Concierto> pagina = new PageImpl<>(
+            List.of(primero, segundo), solicitud, 5);
+
+    when(conciertoRepository.findAll(
+            any(Specification.class), any(Pageable.class)))
+            .thenReturn(pagina);
+
+    PaginaConciertosResponse resultado =
+            conciertoService.buscarPaginado(
+                    null, null, null, null, 1, 2);
+
+    assertEquals(1, resultado.pagina());
+    assertEquals(2, resultado.tamano());
+    assertEquals(5, resultado.totalElementos());
+    assertEquals(3, resultado.totalPaginas());
+    assertEquals(2, resultado.contenido().size());
+    assertEquals("Coldplay", resultado.contenido().get(0).getArtista());
+    }
+
+    @Test
+    void buscarPaginado_PaginaNegativa_DebeLanzarExcepcion() {
+    assertThrows(IllegalArgumentException.class,
+            () -> conciertoService.buscarPaginado(
+                    null, null, null, null, -1, 20));
+
+    verifyNoInteractions(conciertoRepository);
+    }
+
+    @Test
+    void buscarPaginado_TamanoMayorA100_DebeLanzarExcepcion() {
+    assertThrows(IllegalArgumentException.class,
+            () -> conciertoService.buscarPaginado(
+                    null, null, null, null, 0, 101));
+
+    verifyNoInteractions(conciertoRepository);
+   }
+
+   @Test
+    void buscarPaginado_TamanoCero_DebeLanzarExcepcion() {
+    assertThrows(IllegalArgumentException.class,
+            () -> conciertoService.buscarPaginado(
+                    null, null, null, null, 0, 0));
+
+    verifyNoInteractions(conciertoRepository);
+   }
 }
