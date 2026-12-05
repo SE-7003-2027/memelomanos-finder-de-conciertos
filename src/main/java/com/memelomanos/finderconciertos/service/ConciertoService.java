@@ -1,30 +1,34 @@
-package com.memelomanos.finderconciertos.service;
 
+package com.memelomanos.finderconciertos.service;
 
 import com.memelomanos.finderconciertos.repository.ConciertoSpecifications;
 import com.memelomanos.finderconciertos.exception.ConciertoNoEncontradoException;
 import com.memelomanos.finderconciertos.model.Concierto;
 import com.memelomanos.finderconciertos.model.ConciertoRequest;
+import com.memelomanos.finderconciertos.model.PaginaConciertosResponse;
 import com.memelomanos.finderconciertos.model.Usuario;
 import com.memelomanos.finderconciertos.repository.ConciertoRepository;
 import com.memelomanos.finderconciertos.repository.UsuarioRepository;
+
 import java.util.List;
 import java.util.Objects;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ConciertoService {
 
     private final ConciertoRepository conciertoRepository;
     private final UsuarioRepository usuarioRepository;
-
     private final Clock reloj;
 
     @Autowired
@@ -48,34 +52,91 @@ public class ConciertoService {
 
     @Transactional(readOnly = true)
     public List<Concierto> buscar(
-        String artista,
-        String ciudad,
-        LocalDate fechaDesde,
-        LocalDate fechaHasta) {
+            String artista,
+            String ciudad,
+            LocalDate fechaDesde,
+            LocalDate fechaHasta) {
 
-    LocalDate inicio = fechaDesde != null ? fechaDesde : LocalDate.now(reloj);
-    Specification<Concierto> filtros = ConciertoSpecifications.desdeFecha(inicio)
-            .and((concierto, consulta, constructor) ->
-                    constructor.isTrue(concierto.get("disponible")));
-
-    if (artista != null && !artista.isBlank()) {
-        filtros = filtros.and(
-                ConciertoSpecifications.porArtista(artista));
-    }
-
-    if (ciudad != null && !ciudad.isBlank()) {
-        filtros = filtros.and(
-                ConciertoSpecifications.porCiudad(ciudad));
-    }
-
-    if (fechaHasta != null) {
-        filtros = filtros.and(
-                ConciertoSpecifications.hastaFecha(fechaHasta));
-    }
+        Specification<Concierto> filtros =
+                construirFiltros(artista, ciudad, fechaDesde, fechaHasta);
 
         return conciertoRepository.findAll(
-            filtros,
-            Sort.by(Sort.Direction.ASC, "fecha"));
+                filtros,
+                Sort.by(Sort.Direction.ASC, "fecha")
+                        .and(Sort.by(Sort.Direction.ASC, "id")));
+    }
+
+    @Transactional(readOnly = true)
+    public PaginaConciertosResponse buscarPaginado(
+            String artista,
+            String ciudad,
+            LocalDate fechaDesde,
+            LocalDate fechaHasta,
+            int pagina,
+            int tamano) {
+
+        if (pagina < 0) {
+            throw new IllegalArgumentException(
+                    "La pagina no puede ser negativa");
+        }
+
+        if (tamano < 1 || tamano > 100) {
+            throw new IllegalArgumentException(
+                    "El tamano debe estar entre 1 y 100");
+        }
+
+        Specification<Concierto> filtros =
+                construirFiltros(artista, ciudad, fechaDesde, fechaHasta);
+
+        PageRequest solicitud = PageRequest.of(
+                pagina,
+                tamano,
+                Sort.by(Sort.Direction.ASC, "fecha")
+                        .and(Sort.by(Sort.Direction.ASC, "id")));
+
+        Page<Concierto> resultados =
+                conciertoRepository.findAll(filtros, solicitud);
+
+        return new PaginaConciertosResponse(
+                resultados.getContent(),
+                resultados.getNumber(),
+                resultados.getSize(),
+                resultados.getTotalElements(),
+                resultados.getTotalPages());
+    }
+
+    private Specification<Concierto> construirFiltros(
+            String artista,
+            String ciudad,
+            LocalDate fechaDesde,
+            LocalDate fechaHasta) {
+
+        LocalDate inicio = fechaDesde != null
+                ? fechaDesde
+                : LocalDate.now(reloj);
+
+        Specification<Concierto> filtros =
+                ConciertoSpecifications.desdeFecha(inicio)
+                        .and((concierto, consulta, constructor) ->
+                                constructor.isTrue(
+                                        concierto.get("disponible")));
+
+        if (artista != null && !artista.isBlank()) {
+            filtros = filtros.and(
+                    ConciertoSpecifications.porArtista(artista));
+        }
+
+        if (ciudad != null && !ciudad.isBlank()) {
+            filtros = filtros.and(
+                    ConciertoSpecifications.porCiudad(ciudad));
+        }
+
+        if (fechaHasta != null) {
+            filtros = filtros.and(
+                    ConciertoSpecifications.hastaFecha(fechaHasta));
+        }
+
+        return filtros;
     }
 
     @Transactional(readOnly = true)
@@ -109,7 +170,6 @@ public class ConciertoService {
                     favorito -> Objects.equals(favorito.getId(), id));
         }
 
-        // Quita las referencias antes de borrar para respetar las claves foraneas.
         usuarioRepository.saveAll(usuarios);
         usuarioRepository.flush();
         conciertoRepository.delete(concierto);

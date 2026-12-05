@@ -33,14 +33,24 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/conciertos",
-              "host": [
-                "{{baseUrl}}"
+             "raw": "{{baseUrl}}/conciertos?pagina=0&tamano=20",
+             "host": [
+              "{{baseUrl}}"
               ],
               "path": [
-                "conciertos"
+              "conciertos"
+               ],
+               "query": [
+               {
+               "key": "pagina",
+               "value": "0"
+               },
+               {
+               "key": "tamano",
+               "value": "20"
+               }
               ]
-            }
+          }
           },
           "event": [
             {

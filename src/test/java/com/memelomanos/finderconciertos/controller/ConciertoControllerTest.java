@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memelomanos.finderconciertos.integracion.superboletos.SuperboletosProveedor;
 import com.memelomanos.finderconciertos.integracion.viagogo.ViagogoProveedor;
+import com.memelomanos.finderconciertos.model.PaginaConciertosResponse;
 import com.memelomanos.finderconciertos.model.Concierto;
 import com.memelomanos.finderconciertos.model.OpcionCompra;
 import com.memelomanos.finderconciertos.security.ConfiguracionSeguridad;
@@ -60,13 +61,26 @@ public class ConciertoControllerTest {
     }
 
     @Test
-    void buscar_DebeRetornarOk() throws Exception {
-        when(conciertoService.buscar(null, null, null, null))
-            .thenReturn(List.of(conciertoMock));
+    void buscar_DebeRetornarPrimeraPaginaDe20() throws Exception {
+    PaginaConciertosResponse respuesta = new PaginaConciertosResponse(
+            List.of(conciertoMock),
+            0,
+            20,
+            1,
+            1
+    );
 
-        mockMvc.perform(get("/api/v1/conciertos"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].artista").value("Coldplay"));
+    when(conciertoService.buscarPaginado(
+            null, null, null, null, 0, 20))
+            .thenReturn(respuesta);
+
+    mockMvc.perform(get("/api/v1/conciertos"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.pagina").value(0))
+            .andExpect(jsonPath("$.tamano").value(20))
+            .andExpect(jsonPath("$.totalElementos").value(1))
+            .andExpect(jsonPath("$.totalPaginas").value(1))
+            .andExpect(jsonPath("$.contenido[0].artista").value("Coldplay"));
     }
 
     @Test
@@ -103,18 +117,27 @@ public class ConciertoControllerTest {
 
     @Test
     void buscar_ConFechaDesde_DebeRetornarOk() throws Exception {
-        Concierto concierto = new Concierto();
-        concierto.setArtista("Bad Bunny");
-        concierto.setFecha(LocalDate.of(2026, 12, 10));
+    Concierto concierto = new Concierto();
+    concierto.setArtista("Bad Bunny");
+    concierto.setFecha(LocalDate.of(2026, 12, 10));
 
-        when(conciertoService.buscar(
-            null, null, LocalDate.of(2026, 12, 1), null))
-            .thenReturn(List.of(concierto));
+    PaginaConciertosResponse respuesta = new PaginaConciertosResponse(
+            List.of(concierto),
+            0,
+            20,
+            1,
+            1
+    );
 
-        mockMvc.perform(get("/api/v1/conciertos")
-                .param("fechaDesde", "2026-12-01"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].artista").value("Bad Bunny"));
+    when(conciertoService.buscarPaginado(
+            null, null, LocalDate.of(2026, 12, 1), null, 0, 20))
+            .thenReturn(respuesta);
+
+    mockMvc.perform(get("/api/v1/conciertos")
+            .param("fechaDesde", "2026-12-01"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.contenido[0].artista").value("Bad Bunny"))
+            .andExpect(jsonPath("$.pagina").value(0));
     }
 
     @Test
@@ -152,4 +175,48 @@ public class ConciertoControllerTest {
                 .andExpect(jsonPath("$.urlBusqueda")
                         .value("https://www.viagogo.com.mx/secure/Search?q=Coldplay"));
     }
+
+    @Test
+    void buscar_ConPaginacionPersonalizada_DebeRetornarOk() throws Exception {
+    PaginaConciertosResponse respuesta = new PaginaConciertosResponse(
+            List.of(conciertoMock), 2, 10, 25, 3);
+
+    when(conciertoService.buscarPaginado(
+            null, null, null, null, 2, 10))
+            .thenReturn(respuesta);
+
+    mockMvc.perform(get("/api/v1/conciertos")
+            .param("pagina", "2")
+            .param("tamano", "10"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.pagina").value(2))
+            .andExpect(jsonPath("$.tamano").value(10))
+            .andExpect(jsonPath("$.totalElementos").value(25))
+            .andExpect(jsonPath("$.totalPaginas").value(3));
+    }
+
+    @Test
+    void buscar_PaginaNegativa_DebeRetornarBadRequest() throws Exception {
+    mockMvc.perform(get("/api/v1/conciertos")
+            .param("pagina", "-1"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.status").value(400));
+     }
+
+    @Test
+    void buscar_TamanoMayorA100_DebeRetornarBadRequest() throws Exception {
+    mockMvc.perform(get("/api/v1/conciertos")
+            .param("tamano", "101"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void buscar_TamanoCero_DebeRetornarBadRequest() throws Exception {
+    mockMvc.perform(get("/api/v1/conciertos")
+            .param("tamano", "0"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.status").value(400));
+    }
+
 }
