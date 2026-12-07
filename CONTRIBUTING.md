@@ -64,7 +64,7 @@ El esquema lo crean las migraciones de Flyway
 - **Todo cambio al modelo trae su migración en el mismo PR.** Si agregas,
   quitas o cambias un campo o una entidad, agrega un archivo nuevo en
   `src/main/resources/db/migration` con el número siguiente al último que
-  haya en `main`: `V2__agregar_rol_a_usuario.sql`.
+  haya en `main`: `V2__agregar_telefono_a_usuario.sql`.
 - No edites una migración que ya está en `main`. Si te equivocaste, corrige
   con una migración nueva.
 - Si al rebasar ves que `main` ya tiene una migración con tu número,

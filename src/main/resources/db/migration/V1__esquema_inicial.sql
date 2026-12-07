@@ -40,6 +40,9 @@ CREATE TABLE usuario (
     nombre   VARCHAR(255),
     correo   VARCHAR(255),
     password VARCHAR(255),
+    -- USUARIO o ADMIN (#107, ADR-004). Con el valor por defecto, los
+    -- usuarios se crean como USUARIO aunque la entidad no mande el rol.
+    rol      VARCHAR(20)  NOT NULL DEFAULT 'USUARIO',
     CONSTRAINT uk_usuario_correo UNIQUE (correo)
 );
 

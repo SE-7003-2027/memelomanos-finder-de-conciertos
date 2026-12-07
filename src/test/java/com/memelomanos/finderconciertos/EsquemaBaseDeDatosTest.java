@@ -17,6 +17,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +43,9 @@ class EsquemaBaseDeDatosTest {
 
     @Autowired
     private ConciertoRepository conciertoRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -88,6 +92,17 @@ class EsquemaBaseDeDatosTest {
         Concierto leido = conciertoRepository.findById(concierto.getId()).orElseThrow();
         assertThat(leido.isDisponible()).isTrue();
         assertThat(leido.getOpcionesCompra()).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Un usuario nuevo queda con el rol USUARIO por defecto")
+    void guardar_UsuarioConRolPorDefecto() {
+        Usuario usuario = usuarioRepository.saveAndFlush(
+                new Usuario("Ana", "ana.rol@example.com", "hash"));
+
+        String rol = jdbcTemplate.queryForObject(
+                "SELECT rol FROM usuario WHERE id = ?", String.class, usuario.getId());
+        assertThat(rol).isEqualTo("USUARIO");
     }
 
     private static Concierto importado() {

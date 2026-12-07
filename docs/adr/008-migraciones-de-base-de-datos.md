@@ -30,7 +30,7 @@ Usamos **Flyway** para crear y cambiar el esquema:
   al arrancar la aplicación y anota cada una en la tabla
   `flyway_schema_history`.
 - `V1__esquema_inicial.sql` crea el esquema que ya teníamos: `concierto`
-  (con `disponible`), `opcion_compra`, `usuario`, `usuario_favoritos` y la
+  (con `disponible`), `opcion_compra`, `usuario` (con `rol`), `usuario_favoritos` y la
   restricción `uk_concierto_fuente_id_externo`.
 - Hibernate pasa a `ddl-auto: validate`: ya no cambia la base, solo revisa al
   arrancar que las entidades coincidan con ella. Si falta una migración, la
