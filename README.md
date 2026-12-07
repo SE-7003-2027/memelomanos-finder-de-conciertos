@@ -36,6 +36,7 @@ el mismo PR.
 | Imágenes de conciertos | Listo | Listo |
 | Opciones de compra de conciertos | Listo | Listo |
 | Alta, edición y baja de conciertos | Listo | — |
+| Sincronización con Ticketmaster (programada y manual con `POST /admin/sincronizar`) | Listo (#97, #98) | — |
 | Registro, consulta, edición y baja de perfil | Listo | Listo |
 | Marcar y quitar conciertos favoritos | Listo | Listo |
 | Login con contraseña y token JWT | Listo | Listo |
