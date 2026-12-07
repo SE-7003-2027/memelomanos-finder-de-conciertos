@@ -1,21 +1,25 @@
 // Funciones para los endpoints de conciertos (ver openapi.yml).
 import { pedir } from './cliente'
 
+
 /**
- * GET /conciertos. Los filtros vacíos se ignoran, así que sin filtros
- * regresa todos los conciertos.
- * @param {{ artista?: string, ciudad?: string, fechaDesde?: string, fechaHasta?: string }} [filtros]
+ * GET /conciertos.
+ * Los filtros vacíos se ignoran.
+ * @param {{ artista?: string, ciudad?: string, fechaDesde?: string, fechaHasta?: string, pagina?: number, tamano?: number }} [filtros]
  */
 export function buscarConciertos({
-    artista,
-    ciudad,
-    fechaDesde,
-    fechaHasta,
-  } = {}) {
+  artista,
+  ciudad,
+  fechaDesde,
+  fechaHasta,
+  pagina = 0,
+  tamano = 20,
+} = {}) {
   return pedir('/conciertos', {
-    params: { artista, ciudad, fechaDesde, fechaHasta },
+    params: { artista, ciudad, fechaDesde, fechaHasta, pagina, tamano },
   })
 }
+
 
 /** GET /conciertos/{id} */
 export function obtenerConcierto(id) {

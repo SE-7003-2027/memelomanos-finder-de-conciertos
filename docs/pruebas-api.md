@@ -158,7 +158,58 @@ Respuesta esperada:
 200 OK
 ```
 
-La respuesta es una lista de conciertos.
+La respuesta es un objeto con la siguiente estructura:
+
+- `contenido`: lista de conciertos de la página actual.
+- `pagina`: número de página actual (comienza en 0).
+- `tamano`: cantidad máxima de conciertos por página.
+- `totalElementos`: cantidad total de conciertos que coinciden con los filtros.
+- `totalPaginas`: cantidad total de páginas disponibles.
+
+Primera página con 20 conciertos por predeterminado:
+
+curl "http://localhost:8080/api/v1/conciertos"
+
+
+Primera página con 5 conciertos:
+
+curl "http://localhost:8080/api/v1/conciertos?pagina=0&tamano=5"
+
+Paginación combinada con filtros:
+
+curl "http://localhost:8080/api/v1/conciertos?artista=queen&pagina=0&tamano=10"
+Por defecto, la API devuelve la primera página (`pagina=0`) con 20 conciertos. El tamaño máximo permitido es 100.
+
+También se validan los parámetros de paginación. Si se envía un número de página negativo, un tamaño menor que 1 o un tamaño mayor que 100, la API responde con `400 Bad Request`.
+
+Ejemplos de solicitudes inválidas:
+
+```bash
+curl "http://localhost:8080/api/v1/conciertos?pagina=-1"
+curl "http://localhost:8080/api/v1/conciertos?tamano=0"
+curl "http://localhost:8080/api/v1/conciertos?tamano=101"
+```
+
+### Medición de rendimiento
+
+Se realizó una prueba de rendimiento del endpoint `GET /api/v1/conciertos` utilizando una base de datos independiente con 1000 conciertos de prueba.
+
+Se solicitaron páginas de 100 conciertos mediante terminal y se midió el tiempo de respuesta con `Measure-Command`.
+
+Resultados de cinco mediciones:
+
+| Prueba | Tiempo de respuesta |
+|---|---:|
+| 1 | 83.57 ms |
+| 2 | 67.05 ms |
+| 3 | 51.37 ms |
+| 4 | 26.01 ms |
+| 5 | 29.97 ms |
+| **Promedio** | **51.59 ms** |
+
+El tiempo promedio obtenido fue de **51.59 ms**, por debajo del límite de 500 ms.
+
+La medición corresponde al tiempo total observado desde terminal, incluyendo la comunicación con el servidor.
 
 También se puede filtrar por artista, por ciudad o por ambos. La búsqueda encuentra coincidencias parciales e ignora mayúsculas y minúsculas; si se envían los dos filtros, se aplican los dos, y un filtro vacío se ignora.
 
