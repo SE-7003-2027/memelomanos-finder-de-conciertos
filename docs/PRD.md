@@ -52,5 +52,5 @@ y facilita guardar conciertos de interés en un perfil personal.
 - Stack definido: Java 21 + Spring Boot, Maven (ver ADR-001).
 - Proyecto académico con fecha de entrega ligada al calendario del curso.
 - Equipo de 5 personas, con disponibilidad limitada por otras materias.
-- No se ha confirmado el uso de una API externa de conciertos. Si se integra una, será necesario revisar sus condiciones de uso, disponibilidad y límites de solicitudes.
-- SoundCloud reemplaza a Spotify como fuente de música (ADR-005). Registrar una app en su API requiere una cuenta con Artist Pro y limita los tokens a 50 cada 12 horas; sin credenciales se usa su endpoint público oEmbed con la URL del artista capturada a mano.
+- Los conciertos se obtienen de la Discovery API de Ticketmaster (ADR-006), que requiere una clave de API y limita las solicitudes. Por eso los datos se sincronizan de forma programada y no en cada consulta. Si la clave falta o la integración está deshabilitada, el proveedor se desactiva sin lanzar errores.
+- SoundCloud reemplaza a Spotify como fuente de música (ADR-005). Registrar una app en su API requiere una cuenta con Artist Pro y limita los tokens a 50 cada 12 horas; sin credenciales se usa su endpoint público oEmbed, con la URL del artista capturada a mano o con URLs de perfil armadas a partir de su nombre.
