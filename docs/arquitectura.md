@@ -49,24 +49,28 @@ responsabilidades:
 | Repository | `repository` | Acceso a datos con Spring Data JPA |
 | Model | `model` | Entidades (`Concierto`, `Usuario`) y cuerpos de petición (`RegistroRequest`, `FavoritoRequest`, `ConciertoRequest`) |
 | Exception | `exception` | Excepciones del dominio y manejador global de errores |
-| Config | `config` | Prefijo `/api/v1` y datos de prueba |
+| Config | `config` | Prefijo `/api/v1` (`WebConfig`) |
+| Security | `security` | Autenticación con JWT y reglas de acceso por rol (`ConfiguracionSeguridad`, `JwtService`, `JwtAuthenticationFilter`) |
+| Datos de prueba | `datosdeprueba` | Datos de ejemplo para desarrollo |
 | Integración | `integracion` | Servicios externos ([ADR-007](adr/007-sincronizacion-de-conciertos.md)). `integracion/soundcloud` (ADR-005) e `integracion/ticketmaster` (ADR-006) hacen peticiones HTTP; `integracion/superboletos` y `integracion/viagogo` solo arman enlaces de búsqueda |
 
 ```
 com.memelomanos.finderconciertos
 ├── FinderDeConciertosApplication.java   (clase principal de Spring Boot)
 ├── config/
+├── security/
+├── datosdeprueba/
 ├── controller/
 ├── service/
 ├── repository/
 ├── model/
 ├── exception/
 └── integracion/
-    ├── ProveedorConciertos.java   interfaz común de los proveedores de conciertos
+    ├── ProveedorConciertos.java   interfaz común de los proveedores (hoy solo la implementa Ticketmaster)
     ├── soundcloud/                clientes de la API y de oEmbed, configuración y respuesta
     ├── ticketmaster/              cliente de la Discovery API y proveedor
-    ├── superboletos/
-    └── viagogo/
+    ├── superboletos/              enlaces de búsqueda, sin API
+    └── viagogo/                   enlaces de búsqueda, sin API
 ```
 
 Las entidades y sus relaciones están descritas en la página
@@ -164,11 +168,11 @@ flowchart TD
   trae datos públicos, y de oEmbed se toma únicamente la URL del widget
   oficial (`https://w.soundcloud.com/player/`), no su HTML.
 
-### Sincronización con Ticketmaster
+### Sincronización de conciertos
 
-La Discovery API de Ticketmaster exige una clave y limita las solicitudes
-(ADR-006), así que `SincronizacionService` descarga los conciertos de los
-proveedores y los guarda en PostgreSQL.
+`SincronizacionService` descarga los conciertos de los proveedores
+habilitados y los guarda en PostgreSQL. Hoy el único con API es
+Ticketmaster, que exige una clave y limita las solicitudes (ADR-006).
 
 ```mermaid
 flowchart TD
@@ -192,11 +196,12 @@ flowchart TD
   desactivada. También se puede lanzar a mano con
   `POST /admin/sincronizar`, que solo permite el rol `ADMIN` y responde
   `{"procesados": n}`.
-- **Proveedores:** cada proveedor implementa `ProveedorConciertos`.
-  `TicketmasterProveedor` usa `TicketmasterCliente` para hablar con la
-  API. Superboletos y Viagogo siguen la misma interfaz y están
-  deshabilitados por defecto. `agregador.timeout` (`AGREGADOR_TIMEOUT`,
-  10 s por defecto) limita la espera por proveedor.
+- **Proveedores:** `ProveedorConciertos` es la interfaz común y hoy solo
+  la implementa `TicketmasterProveedor`, que usa `TicketmasterCliente`
+  para hablar con la API. `superboletos` y `viagogo` todavía no la
+  implementan ni hacen peticiones: solo arman URLs de búsqueda (Plan B,
+  ADR-006) y están deshabilitados por defecto. `agregador.timeout`
+  (`AGREGADOR_TIMEOUT`, 10 s por defecto) limita la espera por proveedor.
 - **Clave y deshabilitado:** si `TICKETMASTER_API_KEY` está vacía o
   `TICKETMASTER_HABILITADO=false`, el proveedor se desactiva sin lanzar
   errores.
@@ -208,10 +213,13 @@ flowchart TD
   `synchronized`, así que dos sincronizaciones no crean a la vez el mismo
   evento en una instancia. Los eventos sin `fuente` o sin `idExterno` se
   omiten.
-- **Eventos retirados:** los conciertos de una fuente con fecha de hoy en
-  adelante (según el horario de Ciudad de México) que ya no aparecen en la
-  descarga se marcan como no disponibles (`disponible = false`) en lugar
-  de borrarse.
+- **Eventos retirados:** solo se revisan las fuentes cuya descarga llegó
+  completa (`catalogo.idsPorFuenteCompleta()`). Si un proveedor falla o
+  se pasa del timeout, no se retira nada de esa fuente, así que una falla
+  de Ticketmaster no apaga el catálogo. En una fuente completa, los
+  conciertos con fecha de hoy en adelante (horario de Ciudad de México)
+  que ya no aparecen se marcan como no disponibles (`disponible = false`)
+  en lugar de borrarse.
 
 ### Prefijo `/api/v1`
 
