@@ -257,3 +257,44 @@ a {
   margin: 0;
   font-size: 14px;
 }
+
+/* Texto que solo leen los lectores de pantalla (por ejemplo, el aviso de
+   "Cargando…" mientras se ven los skeletons). */
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Skeletons (#152): bloques con la forma del contenido mientras carga.
+   Toman el color del borde, asi que se ven bien sobre el telon y sobre el
+   papel de una .tarjeta. */
+.skeleton {
+  display: block;
+  border-radius: var(--radio);
+  background: var(--color-borde);
+  animation: skeleton-pulso 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulso {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
