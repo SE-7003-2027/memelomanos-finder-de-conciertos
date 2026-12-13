@@ -2,7 +2,7 @@
 
 ## Status
 
-Propuesta
+Aceptada (2026-12-07)
 
 ## Contexto
 

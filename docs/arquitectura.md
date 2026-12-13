@@ -15,6 +15,7 @@ flowchart LR
     API --> DB[("PostgreSQL")]
     API -- "HTTPS<br/>Sincronización programada" --> TM["Ticketmaster"]
     API -- "HTTPS<br/>API o oEmbed" --> SC["SoundCloud"]
+    API -- "HTTPS<br/>Discovery API" --> TM["Ticketmaster"]
     UI -. "iframe del reproductor" .-> SC
 ```
 
@@ -24,6 +25,7 @@ flowchart LR
   el acceso a datos. Es la fuente de verdad.
 - **Ticketmaster** alimenta el catálogo mediante sincronización programada.
   La interfaz consulta los conciertos guardados a través del backend. Ver
+  [ADR-006](adr/006-integraciones-externas.md) y
   [ADR-007](adr/007-sincronizacion-de-conciertos.md).
 - **SoundCloud** se usa para el reproductor (ADR-005). Solo el backend
   le pide datos, porque las credenciales no pueden llegar al navegador; la
@@ -47,20 +49,28 @@ responsabilidades:
 | Repository | `repository` | Acceso a datos con Spring Data JPA |
 | Model | `model` | Entidades (`Concierto`, `Usuario`) y cuerpos de petición (`RegistroRequest`, `FavoritoRequest`, `ConciertoRequest`) |
 | Exception | `exception` | Excepciones del dominio y manejador global de errores |
-| Config | `config` | Prefijo `/api/v1` y datos de prueba |
-| Integración | `integracion` | Adaptadores de servicios externos, como SoundCloud y Ticketmaster ([ADR-007](adr/007-sincronizacion-de-conciertos.md)) |
+| Config | `config` | Prefijo `/api/v1` (`WebConfig`) |
+| Security | `security` | Autenticación con JWT y reglas de acceso por rol (`ConfiguracionSeguridad`, `JwtService`, `JwtAuthenticationFilter`) |
+| Datos de prueba | `datosdeprueba` | Datos de ejemplo para desarrollo |
+| Integración | `integracion` | Servicios externos ([ADR-007](adr/007-sincronizacion-de-conciertos.md)). `integracion/soundcloud` (ADR-005) e `integracion/ticketmaster` (ADR-006) hacen peticiones HTTP; `integracion/superboletos` y `integracion/viagogo` solo arman enlaces de búsqueda |
 
 ```
 com.memelomanos.finderconciertos
 ├── FinderDeConciertosApplication.java   (clase principal de Spring Boot)
 ├── config/
+├── security/
+├── datosdeprueba/
 ├── controller/
 ├── service/
 ├── repository/
 ├── model/
 ├── exception/
 └── integracion/
-    └── soundcloud/   clientes de la API y de oEmbed, configuración y respuesta
+    ├── ProveedorConciertos.java   interfaz común de los proveedores (hoy solo la implementa Ticketmaster)
+    ├── soundcloud/                clientes de la API y de oEmbed, configuración y respuesta
+    ├── ticketmaster/              cliente de la Discovery API y proveedor
+    ├── superboletos/              enlaces de búsqueda, sin API
+    └── viagogo/                   enlaces de búsqueda, sin API
 ```
 
 Las entidades y sus relaciones están descritas en la página
@@ -157,6 +167,59 @@ flowchart TD
   `SoundCloudPropiedades`, cuyo `toString` no lo imprime. La respuesta solo
   trae datos públicos, y de oEmbed se toma únicamente la URL del widget
   oficial (`https://w.soundcloud.com/player/`), no su HTML.
+
+### Sincronización de conciertos
+
+`SincronizacionService` descarga los conciertos de los proveedores
+habilitados y los guarda en PostgreSQL. Hoy el único con API es
+Ticketmaster, que exige una clave y limita las solicitudes (ADR-006).
+
+```mermaid
+flowchart TD
+    CRON["Tarea programada<br/>(cron, zona UTC)"] --> S["SincronizacionService<br/>sincronizar()"]
+    ADM["POST /admin/sincronizar<br/>(solo ADMIN)"] --> CTL["SincronizacionController"] --> S
+    S --> AG["AgregadorConciertosService<br/>descargarCatalogos()"]
+    AG --> TP["TicketmasterProveedor<br/>+ TicketmasterCliente"] --> TM["Ticketmaster<br/>Discovery API"]
+    AG --> V{"¿El catálogo<br/>está vacío?"}
+    V -- sí --> Z["Regresa 0<br/>sin cambios en la base"]
+    V -- no --> T["Transacción"]
+    T --> GU["Guardar los conciertos"]
+    T --> AU["Marcar como no disponibles<br/>los que ya no llegan"]
+    GU --> DB[("PostgreSQL")]
+    AU --> DB
+```
+
+- **Cuándo corre:** `sincronizar()` tiene `@Scheduled` con el cron de
+  `sincronizacion.ticketmaster.cron` (variable
+  `TICKETMASTER_SINCRONIZACION_CRON`, por defecto `0 0 */6 * * *`, es
+  decir, cada 6 horas) en zona UTC. Con el valor `-` la tarea queda
+  desactivada. También se puede lanzar a mano con
+  `POST /admin/sincronizar`, que solo permite el rol `ADMIN` y responde
+  `{"procesados": n}`.
+- **Proveedores:** `ProveedorConciertos` es la interfaz común y hoy solo
+  la implementa `TicketmasterProveedor`, que usa `TicketmasterCliente`
+  para hablar con la API. `superboletos` y `viagogo` todavía no la
+  implementan ni hacen peticiones: solo arman URLs de búsqueda (Plan B,
+  ADR-006) y están deshabilitados por defecto. `agregador.timeout`
+  (`AGREGADOR_TIMEOUT`, 10 s por defecto) limita la espera por proveedor.
+- **Clave y deshabilitado:** si `TICKETMASTER_API_KEY` está vacía o
+  `TICKETMASTER_HABILITADO=false`, el proveedor se desactiva sin lanzar
+  errores.
+- **Catálogo vacío:** si la descarga no trae ningún concierto, no se
+  guarda ni se retira nada, porque un catálogo vacío no confirma que los
+  eventos guardados ya no existan.
+- **Guardado:** todo ocurre en una transacción que se abre después de
+  consultar las APIs externas. Los métodos de `SincronizacionService` son
+  `synchronized`, así que dos sincronizaciones no crean a la vez el mismo
+  evento en una instancia. Los eventos sin `fuente` o sin `idExterno` se
+  omiten.
+- **Eventos retirados:** solo se revisan las fuentes cuya descarga llegó
+  completa (`catalogo.idsPorFuenteCompleta()`). Si un proveedor falla o
+  se pasa del timeout, no se retira nada de esa fuente, así que una falla
+  de Ticketmaster no apaga el catálogo. En una fuente completa, los
+  conciertos con fecha de hoy en adelante (horario de Ciudad de México)
+  que ya no aparecen se marcan como no disponibles (`disponible = false`)
+  en lugar de borrarse.
 
 ### Prefijo `/api/v1`
 
