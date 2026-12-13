@@ -9,7 +9,8 @@ persona descubrir de forma centralizada qué conciertos hay disponibles
 según sus gustos, ciudad o fechas.
 
 La oportunidad es ofrecer una plataforma centralizada donde los usuarios
-puedan descubrir conciertos según sus artistas favoritos, ciudad y fechas.
+puedan descubrir conciertos y festivales según sus artistas favoritos, ciudad
+y fechas, y recibir recomendaciones a partir de la música que ya escuchan.
 Esto reduce la necesidad de consultar varias páginas para encontrar eventos
 y facilita guardar conciertos de interés en un perfil personal.
 
@@ -20,12 +21,14 @@ y facilita guardar conciertos de interés en un perfil personal.
 - Un usuario puede buscar conciertos por artista, ciudad o fecha
 - Un usuario puede crear un perfil y guardar conciertos de su interés.
 - Un usuario puede escuchar al artista desde el detalle de un concierto, sin salir de la página (SoundCloud, ver ADR-005).
+- Un usuario puede importar su historial de música (Spotify, YouTube Music o un CSV de otras plataformas) o capturar sus artistas, y recibir recomendaciones de conciertos y festivales de esos artistas y de artistas similares (ver ADR-009).
 
 **Fuera de alcance (por ahora):**
 
 - Venta o compra de boletos dentro de la plataforma
 - Integración con redes sociales
 - Conectar la cuenta de SoundCloud del usuario (likes, playlists o seguir artistas): solo se usan datos públicos
+- Conectar cuentas de Spotify, YouTube u otras plataformas con OAuth: el historial se importa desde los archivos que el usuario descarga (ADR-009)
 
 ## User stories / requerimientos
 
@@ -37,6 +40,10 @@ y facilita guardar conciertos de interés en un perfil personal.
 - Como usuario autenticado, quiero consultar y administrar mi lista de conciertos favoritos.
 - Como usuario, quiero consultar los detalles de un concierto para conocer la información del evento.
 - Como usuario, quiero escuchar al artista desde el detalle del concierto para decidir si me interesa ir.
+- Como usuario autenticado, quiero importar mi historial de Spotify, YouTube Music u otra plataforma para que la app sepa qué música escucho.
+- Como usuario autenticado, quiero agregar o quitar artistas a mano para ajustar mis gustos aunque no tenga historial.
+- Como usuario autenticado, quiero ver conciertos y festivales recomendados, con el motivo de cada recomendación, para descubrir eventos que me puedan gustar.
+- Como usuario, quiero distinguir los festivales de los conciertos y filtrarlos para encontrar el tipo de evento que busco.
 
 ## Métricas de éxito
 
@@ -46,6 +53,9 @@ y facilita guardar conciertos de interés en un perfil personal.
 - Un usuario debe poder agregar, consultar y quitar conciertos de su lista de favoritos.
 - El inicio de sesión debe funcionar y las rutas protegidas deben rechazar solicitudes sin un token válido.
 - Si SoundCloud no tiene datos del artista o no responde, el detalle del concierto se sigue mostrando sin errores.
+- Después de importar un historial válido, el usuario ve sus artistas más escuchados y recomendaciones de conciertos de esos artistas.
+- Las recomendaciones responden en menos de 500 ms en el entorno de desarrollo y nunca incluyen conciertos pasados, no disponibles o que ya están en favoritos.
+- Si Last.fm no tiene datos o no responde, se siguen recomendando conciertos de los artistas del usuario.
 
 ## Restricciones y supuestos
 
