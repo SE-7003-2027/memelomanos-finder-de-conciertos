@@ -697,36 +697,51 @@ paths:
 
   /usuarios/me/artistas-top:
     get:
-      summary: Obtener artistas más escuchados
-      description: Devuelve la lista de los artistas más escuchados por el usuario.
+      summary: Obtener los artistas que más escucha el usuario
+      description: >
+        Junta los artistas del usuario de todas sus fuentes (captura manual,
+        Spotify, YouTube Music y CSV) y los ordena por peso, de mayor a menor.
+        Los artistas agregados a mano pesan 1.0; los importados pesan sus
+        reproducciones entre las del artista más escuchado de esa misma
+        fuente. Si el usuario no tiene artistas, regresa una lista vacía.
+        Ver ADR-009.
       security:
         - bearerAuth: []
       tags:
         - Usuarios
       parameters:
-        - name: limit
+        - name: limite
           in: query
-          description: Cantidad máxima de artistas a devolver (ej. Top 10, Top 50)
+          description: Cantidad máxima de artistas a devolver
           required: false
           schema:
             type: integer
-            default: 10
+            minimum: 1
+            maximum: 50
+            default: 20
       responses:
         '200':
-          description: Lista de artistas top obtenida exitosamente
+          description: Lista de artistas del usuario ordenada por peso
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Artista'
+                  $ref: '#/components/schemas/ArtistaUsuario'
+        '400':
+          $ref: '#/components/responses/PeticionInvalida'
         '401':
           $ref: '#/components/responses/NoAutorizado'
 
   /usuarios/me/conciertos-recomendados:
     get:
       summary: Obtener conciertos recomendados
-      description: Devuelve una lista de próximos conciertos basándose en los artistas más escuchados por el usuario.
+      description: >
+        Recomienda conciertos disponibles, de hoy en adelante, de los artistas
+        del usuario y de artistas similares (Last.fm). Excluye los conciertos
+        que ya están en favoritos. Los resultados se ordenan por puntaje de
+        mayor a menor y, en empate, por fecha. La paginación comienza en 0,
+        igual que en `GET /conciertos`. Ver ADR-009.
       security:
         - bearerAuth: []
       tags:
@@ -735,19 +750,54 @@ paths:
       parameters:
         - name: ciudad
           in: query
-          description: Filtrar recomendaciones por ciudad
+          description: Ciudad para filtrar las recomendaciones
           required: false
           schema:
             type: string
+        - name: fechaDesde
+          in: query
+          description: Fecha inicial inclusiva (YYYY-MM-DD). Si se omite, se usa la fecha de hoy en Ciudad de México.
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: fechaHasta
+          in: query
+          description: Fecha final inclusiva (YYYY-MM-DD)
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: pagina
+          in: query
+          description: Número de página (comienza en 0)
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: tamano
+          in: query
+          description: Cantidad de recomendaciones por página (entre 1 y 100)
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
       responses:
         '200':
-          description: Lista de conciertos recomendados
+          description: Página de conciertos recomendados
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Concierto'
+                $ref: '#/components/schemas/PaginaRecomendaciones'
+        '400':
+          description: Fecha inválida, rango de fechas incorrecto o parámetros de paginación inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/NoAutorizado'
 
@@ -968,21 +1018,102 @@ components:
           items:
             $ref: '#/components/schemas/Concierto'
 
-    Artista:
+    ArtistaUsuario:
       type: object
+      description: Artista que escucha el usuario, combinando todas sus fuentes (ADR-009)
       properties:
         nombre:
           type: string
-          description: Nombre del artista o banda
-        urlImagen:
-          type: string
-          format: uri
-          description: URL de la foto de perfil del artista
-        generos:
+          description: Nombre del artista como se muestra
+          example: Zoé
+        fuentes:
           type: array
-          description: Lista de géneros musicales asociados al artista
+          description: Fuentes donde aparece el artista
           items:
             type: string
+            enum: [MANUAL, SPOTIFY, YOUTUBE, CSV]
+          example: [SPOTIFY, MANUAL]
+        reproducciones:
+          type: integer
+          description: Reproducciones sumadas de las fuentes importadas (0 si solo se agregó a mano)
+          example: 342
+        peso:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: Qué tanto escucha el usuario a este artista, entre 0 y 1
+          example: 1.0
+      required:
+        - nombre
+        - fuentes
+        - reproducciones
+        - peso
+
+    Recomendacion:
+      type: object
+      description: Concierto recomendado y por qué se recomienda (ADR-009)
+      properties:
+        concierto:
+          $ref: '#/components/schemas/Concierto'
+        puntaje:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: Puntaje usado para ordenar las recomendaciones
+          example: 0.82
+        coincidencia:
+          type: string
+          enum: [DIRECTA, SIMILAR]
+          description: DIRECTA si el usuario escucha al artista; SIMILAR si se parece a uno que escucha
+        artistaRelacionado:
+          type: string
+          description: Artista del usuario que explica la recomendación
+          example: Zoé
+        motivo:
+          type: string
+          description: Texto para mostrar en la interfaz
+          example: Parecido a Zoé, que escuchas
+      required:
+        - concierto
+        - puntaje
+        - coincidencia
+        - artistaRelacionado
+        - motivo
+
+    PaginaRecomendaciones:
+      type: object
+      description: Página de conciertos recomendados, con los mismos campos de paginación que la búsqueda de conciertos
+      properties:
+        contenido:
+          type: array
+          description: Recomendaciones de la página actual
+          items:
+            $ref: '#/components/schemas/Recomendacion'
+        pagina:
+          type: integer
+          description: Número de página actual (comienza en 0)
+        tamano:
+          type: integer
+          description: Cantidad de elementos por página
+        totalElementos:
+          type: integer
+          format: int64
+          description: Cantidad total de recomendaciones
+        totalPaginas:
+          type: integer
+          description: Cantidad total de páginas disponibles
+        sinHistorial:
+          type: boolean
+          description: true si el usuario todavía no tiene artistas; la interfaz debe invitarlo a importar su historial
+      required:
+        - contenido
+        - pagina
+        - tamano
+        - totalElementos
+        - totalPaginas
+        - sinHistorial
 
     ArtistaSoundCloud:
       type: object
