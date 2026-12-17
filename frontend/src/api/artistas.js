@@ -11,3 +11,13 @@ import { pedir } from './cliente'
 export function obtenerSoundCloudArtista(nombre) {
   return pedir(`/artistas/${encodeURIComponent(nombre)}/soundcloud`, { publico: true })
 }
+
+/**
+ * GET /artistas/similares?nombre= -> [{ nombre, similitud }] (#156, ADR-009).
+ * similitud va de 0 a 1. El nombre va en la query para que funcionen
+ * nombres con "/" como AC/DC. Regresa una lista vacia si Last.fm no tiene
+ * datos o no responde. Es publico, asi que no manda el token.
+ */
+export function obtenerArtistasSimilares(nombre, limite = 8) {
+  return pedir('/artistas/similares', { params: { nombre, limite }, publico: true })
+}
