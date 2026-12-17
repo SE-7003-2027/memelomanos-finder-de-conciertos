@@ -13,6 +13,7 @@ import {
   verificarPassword,
 } from '@/stores/usuario'
 import { validarDatosUsuario } from '@/utils/validacion'
+import MiMusica from '@/components/MiMusica.vue'
 import { formatearFecha } from '@/utils/fechas'
 
 const route = useRoute()
@@ -151,6 +152,8 @@ function salir() {
         Tu cuenta quedó creada. Ve a <RouterLink to="/">Conciertos</RouterLink> y marca tus favoritos.
       </p>
       <p v-if="aviso" class="aviso aviso-exito" role="status">{{ aviso }}</p>
+
+      <MiMusica />
 
       <!-- Favoritos -->
       <section class="tarjeta seccion">
