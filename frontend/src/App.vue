@@ -10,6 +10,7 @@ import { usuarioActual } from '@/stores/usuario'
       <nav>
         <RouterLink to="/">Conciertos</RouterLink>
         <template v-if="usuarioActual.usuario">
+          <RouterLink to="/para-ti">Para ti</RouterLink>
           <RouterLink to="/perfil">Mi perfil</RouterLink>
         </template>
         <template v-else>

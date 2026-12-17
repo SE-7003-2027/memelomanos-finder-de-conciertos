@@ -6,12 +6,24 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  // En "Para ti" no se busca por artista: las recomendaciones ya salen de
+  // los artistas del usuario.
+  conArtista: {
+    type: Boolean,
+    default: true,
+  },
+  // Para llegar con el artista ya escrito, por ejemplo desde "Artistas
+  // similares" en el detalle de un concierto.
+  artistaInicial: {
+    type: String,
+    default: '',
+  },
 })
 
 const emit = defineEmits(['buscar'])
 
 const filtros = reactive({
-  artista: '',
+  artista: props.artistaInicial,
   ciudad: '',
   fechaDesde: '',
   fechaHasta: '',
@@ -32,11 +44,12 @@ function enviar() {
 <template>
   <form
     class="tarjeta buscador"
+    :class="{ 'sin-artista': !conArtista }"
     role="search"
     aria-label="Buscar conciertos"
     @submit.prevent="enviar"
   >
-    <div class="campo">
+    <div v-if="conArtista" class="campo">
       <label for="buscar-artista">Artista</label>
       <input
         id="buscar-artista"
@@ -96,6 +109,10 @@ function enviar() {
   align-items: end;
 }
 
+.buscador.sin-artista {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
+
 .campo {
   min-width: 0;
 }
@@ -106,13 +123,15 @@ function enviar() {
 }
 
 @media (max-width: 900px) {
-  .buscador {
+  .buscador,
+  .buscador.sin-artista {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 600px) {
-  .buscador {
+  .buscador,
+  .buscador.sin-artista {
     grid-template-columns: minmax(0, 1fr);
   }
 }
