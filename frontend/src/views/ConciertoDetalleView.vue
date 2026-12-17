@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import BotonFavorito from '@/components/BotonFavorito.vue'
 import ReproductorSoundCloud from '@/components/ReproductorSoundCloud.vue'
+import ArtistasSimilares from '@/components/ArtistasSimilares.vue'
 import { formatearFecha } from '@/utils/fechas'
 import { obtenerConcierto, obtenerUrlSuperboletos, obtenerUrlViagogo } from '@/api/conciertos'
 
@@ -97,9 +98,29 @@ try {
       aria-live="polite"
       :aria-busy="cargando"
     >
-      <p v-if="cargando" class="texto-suave">
-        Cargando concierto…
-      </p>
+      <template v-if="cargando">
+        <p class="solo-lectores">Cargando concierto…</p>
+        <div class="tarjeta detalle detalle-skeleton" aria-hidden="true">
+          <div class="cabecera">
+            <span class="skeleton sk-ciudad" />
+            <span class="skeleton sk-titulo" />
+          </div>
+          <div class="datos">
+            <div>
+              <span class="skeleton sk-etiqueta" />
+              <span class="skeleton sk-dato" />
+            </div>
+            <div>
+              <span class="skeleton sk-etiqueta" />
+              <span class="skeleton sk-dato" />
+            </div>
+          </div>
+          <span class="skeleton sk-compra" />
+        </div>
+        <div class="tarjeta reproductor-skeleton" aria-hidden="true">
+          <span class="skeleton sk-reproductor" />
+        </div>
+      </template>
 
       <div v-else-if="noEncontrado" class="tarjeta estado">
         <h1>Este concierto no existe</h1>
@@ -223,6 +244,9 @@ try {
 
         <!-- Va aparte del artículo: si SoundCloud falla, el detalle no cambia (#82). -->
         <ReproductorSoundCloud :artista="concierto.artista" />
+
+        <!-- Last.fm (#158): si no hay datos o falla, no se muestra nada. -->
+        <ArtistasSimilares :artista="concierto.artista" />
       </template>
     </section>
   </div>
@@ -371,6 +395,44 @@ section {
 .acciones {
   padding-top: 20px;
   border-top: 1px solid var(--color-borde);
+}
+
+/* Skeleton del detalle (#152): mismas medidas que la cabecera y los datos. */
+.detalle-skeleton .datos > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sk-ciudad {
+  width: 96px;
+  height: 26px;
+  border-radius: 999px;
+}
+
+.sk-titulo {
+  width: min(360px, 85%);
+  height: 40px;
+}
+
+.sk-etiqueta {
+  width: 56px;
+  height: 14px;
+}
+
+.sk-dato {
+  width: min(180px, 90%);
+  height: 22px;
+}
+
+.sk-compra {
+  width: 100%;
+  height: 96px;
+}
+
+.sk-reproductor {
+  width: 100%;
+  height: 166px;
 }
 
 .estado {

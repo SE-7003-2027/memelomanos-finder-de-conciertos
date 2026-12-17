@@ -13,6 +13,7 @@ import {
   verificarPassword,
 } from '@/stores/usuario'
 import { validarDatosUsuario } from '@/utils/validacion'
+import MiMusica from '@/components/MiMusica.vue'
 import { formatearFecha } from '@/utils/fechas'
 
 const route = useRoute()
@@ -152,10 +153,24 @@ function salir() {
       </p>
       <p v-if="aviso" class="aviso aviso-exito" role="status">{{ aviso }}</p>
 
+      <MiMusica />
+
       <!-- Favoritos -->
       <section class="tarjeta seccion">
         <h2>Mis favoritos ({{ usuarioActual.favoritos.length }})</h2>
-        <p v-if="!usuarioActual.favoritos.length" class="texto-suave">
+        <template v-if="cargandoFavoritos && !usuarioActual.favoritos.length">
+          <p class="solo-lectores">Cargando favoritos…</p>
+          <ul class="lista-favoritos" aria-hidden="true">
+            <li v-for="n in 3" :key="n" class="favorito">
+              <div class="favorito-info">
+                <span class="skeleton sk-favorito-artista" />
+                <span class="skeleton sk-favorito-datos" />
+              </div>
+              <span class="skeleton sk-favorito-boton" />
+            </li>
+          </ul>
+        </template>
+        <p v-else-if="!usuarioActual.favoritos.length" class="texto-suave">
           Todavía no tienes favoritos. Busca un concierto y toca “Favorito” para guardarlo aquí.
         </p>
         <ul v-else class="lista-favoritos">
@@ -311,6 +326,25 @@ function salir() {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+/* Skeleton de favoritos (#152). */
+.sk-favorito-artista {
+  width: 160px;
+  height: 18px;
+}
+
+.sk-favorito-datos {
+  width: 220px;
+  max-width: 100%;
+  height: 14px;
+  margin-top: 8px;
+}
+
+.sk-favorito-boton {
+  flex-shrink: 0;
+  width: 76px;
+  height: 36px;
 }
 
 .estado-favorito {
