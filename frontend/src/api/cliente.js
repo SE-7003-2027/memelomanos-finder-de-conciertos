@@ -44,16 +44,18 @@ export class ErrorApi extends Error {
  * @param {object} [opciones]
  * @param {string} [opciones.metodo='GET']
  * @param {object} [opciones.cuerpo] objeto que se manda como JSON
+ * @param {FormData} [opciones.formulario] archivos que se mandan como multipart/form-data
  * @param {object} [opciones.params] parametros de query; los vacios se omiten
  * @param {boolean} [opciones.publico=false] no manda el token (registro y login)
  */
-export async function pedir(ruta, { metodo = 'GET', cuerpo, params, publico = false } = {}) {
+export async function pedir(ruta, { metodo = 'GET', cuerpo, formulario, params, publico = false } = {}) {
   const url = PREFIJO_API + ruta + construirQuery(params)
 
   const encabezados = { Accept: 'application/json' }
   if (cuerpo !== undefined) {
     encabezados['Content-Type'] = 'application/json'
   }
+  // Con FormData no se pone Content-Type: el navegador agrega el boundary.
   const conToken = !publico && tokenActual !== null
   if (conToken) {
     encabezados.Authorization = `Bearer ${tokenActual}`
@@ -64,7 +66,7 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, params, publico = fa
     respuesta = await fetch(url, {
       method: metodo,
       headers: encabezados,
-      body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
+      body: formulario ?? (cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined),
     })
   } catch {
     throw new ErrorApi(STATUS_SIN_CONEXION, 'No se pudo conectar con el servidor. Revisa que el backend este corriendo.')
