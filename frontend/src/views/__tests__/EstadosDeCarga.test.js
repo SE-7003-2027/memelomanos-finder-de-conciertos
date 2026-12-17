@@ -62,6 +62,8 @@ const stubs = {
   TarjetaConcierto: { props: ['concierto'], template: '<article class="tarjeta-real">{{ concierto.artista }}</article>' },
   BotonFavorito: true,
   ReproductorSoundCloud: true,
+  ArtistasSimilares: true,
+  MiMusica: true,
 }
 
 function montar(componente) {
@@ -117,6 +119,16 @@ describe('ConciertosView', () => {
     expect(wrapper.findAllComponents(TarjetaConciertoSkeleton)).toHaveLength(0)
     expect(wrapper.find('.tarjeta-real').text()).toBe('Zoé')
     expect(wrapper.find('section').attributes('aria-busy')).toBe('false')
+  })
+
+  it('llega con la búsqueda hecha si la URL trae ?artista=', async () => {
+    mockRoute.query = { artista: 'Enjambre' }
+    buscarConciertos.mockResolvedValue({ contenido: [], pagina: 0, tamano: 20, totalElementos: 0, totalPaginas: 0 })
+
+    montar(ConciertosView)
+    await flushPromises()
+
+    expect(buscarConciertos).toHaveBeenCalledWith(expect.objectContaining({ artista: 'Enjambre', pagina: 0 }))
   })
 
   it('quita los skeletons si la búsqueda falla', async () => {

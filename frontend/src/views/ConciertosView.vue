@@ -1,12 +1,17 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { buscarConciertos } from '@/api/conciertos'
 import BarraBusqueda from '@/components/BarraBusqueda.vue'
 import TarjetaConcierto from '@/components/TarjetaConcierto.vue'
 import TarjetaConciertoSkeleton from '@/components/TarjetaConciertoSkeleton.vue'
 
 const SKELETONS = 6
+
+// /?artista=Zoé llega con la busqueda hecha (enlaces de "Artistas similares").
+const route = useRoute()
+const artistaInicial = typeof route.query.artista === 'string' ? route.query.artista : ''
 
 const conciertos = ref([])
 const cargando = ref(true)
@@ -58,7 +63,7 @@ function paginaSiguiente() {
 }
 
 onMounted(() => {
-  cargarConciertos()
+  cargarConciertos(artistaInicial ? { artista: artistaInicial } : {})
 })
 </script>
 
@@ -73,6 +78,7 @@ onMounted(() => {
 
     <BarraBusqueda
       :cargando="cargando"
+      :artista-inicial="artistaInicial"
       @buscar="cargarConciertos"
     />
 
