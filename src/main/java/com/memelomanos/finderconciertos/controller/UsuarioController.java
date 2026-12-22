@@ -6,11 +6,15 @@ import com.memelomanos.finderconciertos.model.LoginRequest;
 import com.memelomanos.finderconciertos.model.LoginResponse;
 import com.memelomanos.finderconciertos.model.RegistroRequest;
 import com.memelomanos.finderconciertos.model.Usuario;
+import com.memelomanos.finderconciertos.security.UsuarioAutenticado;
 import com.memelomanos.finderconciertos.service.UsuarioService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.validation.annotation.Validated;
 
@@ -41,39 +45,50 @@ public class UsuarioController {
 
     @GetMapping("/usuarios/perfil")
     public Usuario obtenerPerfil(
-        @RequestParam
-        @Email(message = "El correo no es válido")
-        String correo) {
-        return usuarioService.buscarPerfilPorCorreo(correo);
+            @RequestParam
+            @Email(message = "El correo no es válido")
+            String correo,
+            Authentication auth) {
+        Usuario usuario = usuarioService.buscarPerfilPorCorreo(correo);
+        verificarAcceso(usuario.getId(), auth);
+        return usuario;
     }
 
     @PostMapping("/usuarios/favoritos")
-    public Usuario agregarFavorito(@Valid @RequestBody FavoritoRequest request) {
+    public Usuario agregarFavorito(
+            @Valid @RequestBody FavoritoRequest request,
+            Authentication auth) {
+        verificarAcceso(request.getUsuarioId(), auth);
         return usuarioService.agregarFavorito(
                 request.getUsuarioId(), request.getConciertoId());
     }
 
     @GetMapping("/usuarios/{id}")
-    public Usuario obtenerUsuario(@PathVariable Long id) {
+    public Usuario obtenerUsuario(@PathVariable Long id, Authentication auth) {
+        verificarAcceso(id, auth);
         return usuarioService.buscarUsuarioPorId(id);
     }
 
     @PutMapping("/usuarios/{id}")
     public Usuario actualizarUsuario(
             @PathVariable Long id,
-            @Valid @RequestBody RegistroRequest request) {
+            @Valid @RequestBody RegistroRequest request,
+            Authentication auth) {
+        verificarAcceso(id, auth);
         return usuarioService.actualizarUsuario(
                 id, request.getNombre(), request.getCorreo());
     }
 
     @DeleteMapping("/usuarios/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void eliminarUsuario(@PathVariable Long id) {
+    public void eliminarUsuario(@PathVariable Long id, Authentication auth) {
+        verificarAcceso(id, auth);
         usuarioService.eliminarUsuario(id);
     }
 
     @GetMapping("/usuarios/{id}/favoritos")
-    public List<Concierto> obtenerFavoritos(@PathVariable Long id) {
+    public List<Concierto> obtenerFavoritos(@PathVariable Long id, Authentication auth) {
+        verificarAcceso(id, auth);
         return usuarioService.obtenerFavoritos(id);
     }
 
@@ -81,7 +96,45 @@ public class UsuarioController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void quitarFavorito(
             @PathVariable Long id,
-            @PathVariable Long conciertoId) {
+            @PathVariable Long conciertoId,
+            Authentication auth) {
+        verificarAcceso(id, auth);
         usuarioService.quitarFavorito(id, conciertoId);
+    }
+
+    @GetMapping("/usuarios/me/favoritos")
+    public List<Concierto> obtenerMisFavoritos(
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        return usuarioService.obtenerFavoritos(yo.id());
+    }
+
+    @PostMapping("/usuarios/me/favoritos")
+    public Usuario agregarMiFavorito(
+            @Valid @RequestBody MiFavoritoRequest request,
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        return usuarioService.agregarFavorito(yo.id(), request.conciertoId());
+    }
+
+    @DeleteMapping("/usuarios/me/favoritos/{conciertoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void quitarMiFavorito(
+            @PathVariable Long conciertoId,
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        usuarioService.quitarFavorito(yo.id(), conciertoId);
+    }
+
+    public record MiFavoritoRequest(
+            @jakarta.validation.constraints.NotNull Long conciertoId) {
+    }
+
+    private void verificarAcceso(Long id, Authentication auth) {
+        boolean esAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        boolean esDueno = auth.getPrincipal() instanceof UsuarioAutenticado usuario
+                && id != null && id.equals(usuario.id());
+
+        if (!esAdmin && !esDueno) {
+            throw new AccessDeniedException("No tienes permiso para acceder a este usuario");
+        }
     }
 }
