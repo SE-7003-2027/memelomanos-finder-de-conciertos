@@ -1,7 +1,6 @@
 // Funciones para los endpoints de usuarios y favoritos (ver openapi.yml).
 // Todos menos registro y login requieren token; el cliente lo agrega solo.
-// Los endpoints de favoritos todavia reciben el usuarioId; cuando exista
-// /usuarios/me/favoritos en el backend hay que cambiarlos aqui.
+// Los favoritos usan /usuarios/me: el backend toma el usuario del token.
 import { pedir } from './cliente'
 
 /** POST /usuarios/registro -> usuario creado (201). 409 si el correo ya existe. */
@@ -48,20 +47,17 @@ export function eliminarUsuario(id) {
   return pedir(`/usuarios/${encodeURIComponent(id)}`, { metodo: 'DELETE' })
 }
 
-/** GET /usuarios/{id}/favoritos -> lista de conciertos */
-export function obtenerFavoritos(usuarioId) {
-  return pedir(`/usuarios/${encodeURIComponent(usuarioId)}/favoritos`)
+/** GET /usuarios/me/favoritos -> lista de conciertos */
+export function obtenerFavoritos() {
+  return pedir('/usuarios/me/favoritos')
 }
 
-/** POST /usuarios/favoritos -> usuario con su lista de favoritos actualizada */
-export function agregarFavorito(usuarioId, conciertoId) {
-  return pedir('/usuarios/favoritos', { metodo: 'POST', cuerpo: { usuarioId, conciertoId } })
+/** POST /usuarios/me/favoritos -> usuario con su lista de favoritos actualizada */
+export function agregarFavorito(conciertoId) {
+  return pedir('/usuarios/me/favoritos', { metodo: 'POST', cuerpo: { conciertoId } })
 }
 
-/** DELETE /usuarios/{id}/favoritos/{conciertoId} (204) */
-export function quitarFavorito(usuarioId, conciertoId) {
-  return pedir(
-    `/usuarios/${encodeURIComponent(usuarioId)}/favoritos/${encodeURIComponent(conciertoId)}`,
-    { metodo: 'DELETE' },
-  )
+/** DELETE /usuarios/me/favoritos/{conciertoId} (204) */
+export function quitarFavorito(conciertoId) {
+  return pedir(`/usuarios/me/favoritos/${encodeURIComponent(conciertoId)}`, { metodo: 'DELETE' })
 }

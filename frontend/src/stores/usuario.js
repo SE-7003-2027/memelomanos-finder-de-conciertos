@@ -71,7 +71,7 @@ export async function verificarPassword(password) {
 
 export async function recargarFavoritos() {
   if (!estado.usuario) return
-  estado.favoritos = await api.obtenerFavoritos(estado.usuario.id)
+  estado.favoritos = await api.obtenerFavoritos()
 }
 
 export function actualizarDatos(usuario) {
@@ -84,14 +84,14 @@ export function esFavorito(conciertoId) {
 
 export async function agregarFavorito(concierto) {
   if (!estado.usuario || esFavorito(concierto.id)) return
-  const usuario = await api.agregarFavorito(estado.usuario.id, concierto.id)
+  const usuario = await api.agregarFavorito(concierto.id)
   // El backend regresa el usuario con su lista de favoritos ya actualizada.
   estado.favoritos = usuario.favoritos ?? [...estado.favoritos, concierto]
 }
 
 export async function quitarFavorito(conciertoId) {
   if (!estado.usuario) return
-  await api.quitarFavorito(estado.usuario.id, conciertoId)
+  await api.quitarFavorito(conciertoId)
   estado.favoritos = estado.favoritos.filter((c) => c.id !== conciertoId)
 }
 

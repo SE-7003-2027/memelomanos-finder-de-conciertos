@@ -451,6 +451,7 @@ paths:
 
   /usuarios/favoritos:
     post:
+      deprecated: true
       summary: Marcar un concierto como favorito
       description: >
         Añade un concierto a la lista de favoritos de un usuario.
@@ -598,6 +599,7 @@ paths:
 
   /usuarios/{id}/favoritos:
     get:
+      deprecated: true
       summary: Obtener favoritos de un usuario
       description: Devuelve la lista de conciertos favoritos del usuario.
       security:
@@ -628,6 +630,7 @@ paths:
 
   /usuarios/{id}/favoritos/{conciertoId}:
     delete:
+      deprecated: true
       summary: Quitar concierto de favoritos
       description: Elimina un concierto de la lista de favoritos del usuario.
       security:
@@ -662,6 +665,24 @@ paths:
                 $ref: '#/components/schemas/Error'
   # Endpoints con autenticacion (Bearer token)
   /usuarios/me/favoritos:
+    get:
+      summary: Listar mis favoritos
+      description: Devuelve los conciertos favoritos del usuario autenticado.
+      security:
+        - bearerAuth: []
+      tags:
+        - Usuarios
+      responses:
+        '200':
+          description: Lista de conciertos favoritos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Concierto'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
     post:
       summary: Agregar un concierto a favoritos
       description: Añade un concierto a la lista de favoritos del usuario utilizando el método agregarFavorito() de la entidad.

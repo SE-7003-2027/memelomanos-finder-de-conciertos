@@ -136,6 +136,7 @@ public class SeguridadApiTest {
     void simulacion_LoginConJwtToken() throws Exception {
         String tokenUsuario = jwtService.generarToken("usuario@gmail.com", 1L, RolUsuario.USUARIO);
         Usuario usuario = new Usuario("Usuario", "usuario@gmail.com");
+        org.springframework.test.util.ReflectionTestUtils.setField(usuario, "id", 1L);
         when(usuarioService.buscarPerfilPorCorreo("usuario@gmail.com")).thenReturn(usuario);
 
         assertThat(jwtService.extraerRol(tokenUsuario)).isEqualTo(RolUsuario.USUARIO);
