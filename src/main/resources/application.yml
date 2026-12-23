@@ -16,7 +16,7 @@ spring:
       ddl-auto: validate
 
 jwt:
-  secret: ${JWT_SECRET:clave_secreta_por_defecto_para_desarrollo_local_de_al_menos_256_bits_memelomanos_finder_conciertos}
+  secret: ${JWT_SECRET}
   expiration-ms: 86400000 # 24 horas
 
 # Integracion con SoundCloud (ADR-005). Sin client id ni secret se usa
