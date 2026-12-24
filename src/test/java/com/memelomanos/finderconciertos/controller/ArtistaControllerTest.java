@@ -70,4 +70,22 @@ class ArtistaControllerTest {
                 .andExpect(jsonPath("$.error").value("Not Found"))
                 .andExpect(jsonPath("$.mensaje").value("No encontramos a Nadie en SoundCloud"));
     }
+
+    @Test
+    @DisplayName("Permite consultar artistas cuyo nombre contiene diagonales")
+    void obtenerSoundCloud_ConDiagonal_DebeRetornarOk() throws Exception {
+          when(artistaService.obtenerSoundCloud("AC/DC")).thenReturn(new ArtistaSoundCloud(
+                 "AC/DC",
+                "https://soundcloud.com/acdc",
+                "https://i1.sndcdn.com/avatar.jpg",
+                 "https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Facdc",
+            List.of(),
+            "api",
+            Origen.AUTOMATICO));
+
+        mockMvc.perform(get("/api/v1/artistas/soundcloud").param("nombre", "AC/DC"))
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$.artista").value("AC/DC"))
+                 .andExpect(jsonPath("$.perfilUrl").value("https://soundcloud.com/acdc"));
+}
 }

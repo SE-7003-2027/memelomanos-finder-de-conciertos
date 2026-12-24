@@ -29,8 +29,10 @@ artista no tenga perfil.
 ## Decisión
 
 El backend es el único que habla con SoundCloud. La interfaz llama a
-`GET /api/v1/artistas/{nombre}/soundcloud` y muestra el reproductor
+`GET /api/v1/artistas/soundcloud?nombre={nombre}` y muestra el reproductor
 embebido (widget de SoundCloud en un `iframe`) con lo que regrese.
+La ruta anterior `/api/v1/artistas/{nombre}/soundcloud` se conserva
+temporalmente por compatibilidad, pero esta obsoleta.
 
 El backend busca el perfil del artista en este orden y se queda con el
 primero que funcione:

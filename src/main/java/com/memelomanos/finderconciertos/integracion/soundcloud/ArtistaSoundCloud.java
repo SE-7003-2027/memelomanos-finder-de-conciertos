@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Lo que regresa GET /artistas/{nombre}/soundcloud (schema
+ * Lo que regresa GET /artistas/soundcloud?nombre={nombre} (schema
  * "ArtistaSoundCloud" en openapi.yml). Solo lleva datos publicos del
  * artista: nada de tokens ni credenciales.
  *
