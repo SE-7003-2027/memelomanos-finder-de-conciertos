@@ -257,12 +257,14 @@ paths:
           $ref: '#/components/responses/NoEncontrado'
 
   # Artistas
-  /artistas/{nombre}/soundcloud:
+  /artistas/soundcloud:
     get:
       summary: Obtener el perfil de SoundCloud de un artista
       description: >
         Devuelve el perfil del artista en SoundCloud y la URL del reproductor
-        embebible (ADR-005). Busca en este orden y lo indica en `origen`:
+        embebible (ADR-005). El nombre se recibe como parámetro de consulta
+        para permitir caracteres especiales como diagonales.
+        Busca en este orden y lo indica en `origen`:
         1) la `soundcloudUrl` guardada a mano en sus conciertos, con oEmbed
         (`manual`); 2) la API de SoundCloud por nombre, si el backend tiene
         credenciales, con sus pistas más escuchadas, máximo 5 (`api`);
@@ -276,12 +278,12 @@ paths:
         - Artistas
       parameters:
         - name: nombre
-          in: path
+          in: query
           description: Nombre del artista tal como aparece en el concierto (no distingue mayúsculas)
           required: true
           schema:
             type: string
-          example: Queen
+          example: AC/DC
       responses:
         '200':
           description: Perfil de SoundCloud encontrado
@@ -304,6 +306,35 @@ paths:
                 error: Not Found
                 mensaje: No encontramos a Queen en SoundCloud
                 timestamp: "2026-11-07T12:00:00"
+
+  /artistas/{nombre}/soundcloud:
+    get:
+      deprecated: true
+      summary: Obtener el perfil de SoundCloud de un artista (ruta antigua)
+      description: >
+        Ruta conservada por compatibilidad. Se recomienda utilizar
+        `/artistas/soundcloud` con el parámetro de consulta `nombre`.
+      tags:
+        - Artistas
+      parameters:
+        - name: nombre
+          in: path
+          description: Nombre del artista
+          required: true
+          schema:
+            type: string
+          example: Queen
+      responses:
+        '200':
+          description: Perfil de SoundCloud encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistaSoundCloud'
+        '400':
+          $ref: '#/components/responses/PeticionInvalida'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
 
   /admin/sincronizar:
     post:

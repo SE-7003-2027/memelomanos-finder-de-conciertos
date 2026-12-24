@@ -74,6 +74,24 @@ describe('carga', () => {
     expect(botonConTexto(wrapper, 'Escuchar al artista')).toBeUndefined()
   })
 
+  it('consulta correctamente artistas cuyo nombre contiene diagonales', async () => {
+  obtenerSoundCloudArtista.mockResolvedValue({
+    artista: 'AC/DC',
+    perfilUrl: 'https://soundcloud.com/acdc',
+    avatarUrl: null,
+    widgetUrl: 'https://w.soundcloud.com/player/?url=test',
+    pistas: [],
+    fuente: 'api',
+    origen: 'automatico',
+  })
+
+  const wrapper = montar('AC/DC')
+
+  await wrapper.find('button').trigger('click')
+
+  expect(obtenerSoundCloudArtista).toHaveBeenCalledWith('AC/DC')
+  })
+
   it('muestra el perfil, el widget y las pistas al terminar', async () => {
     obtenerSoundCloudArtista.mockResolvedValue(PERFIL)
     const wrapper = montar()
