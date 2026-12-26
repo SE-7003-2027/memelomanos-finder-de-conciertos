@@ -135,7 +135,7 @@ public class ConciertoServiceTest {
 
     PaginaConciertosResponse resultado =
             conciertoService.buscarPaginado(
-                    null, null, null, null, 1, 2);
+                    null, null, null, null, null, 1, 2);
 
     assertEquals(1, resultado.pagina());
     assertEquals(2, resultado.tamano());
@@ -149,7 +149,7 @@ public class ConciertoServiceTest {
     void buscarPaginado_PaginaNegativa_DebeLanzarExcepcion() {
     assertThrows(IllegalArgumentException.class,
             () -> conciertoService.buscarPaginado(
-                    null, null, null, null, -1, 20));
+                    null, null, null, null, null, -1, 20));
 
     verifyNoInteractions(conciertoRepository);
     }
@@ -158,7 +158,7 @@ public class ConciertoServiceTest {
     void buscarPaginado_TamanoMayorA100_DebeLanzarExcepcion() {
     assertThrows(IllegalArgumentException.class,
             () -> conciertoService.buscarPaginado(
-                    null, null, null, null, 0, 101));
+                    null, null, null, null, null, 0, 101));
 
     verifyNoInteractions(conciertoRepository);
    }
@@ -167,7 +167,7 @@ public class ConciertoServiceTest {
     void buscarPaginado_TamanoCero_DebeLanzarExcepcion() {
     assertThrows(IllegalArgumentException.class,
             () -> conciertoService.buscarPaginado(
-                    null, null, null, null, 0, 0));
+                    null, null, null, null, null, 0, 0));
 
     verifyNoInteractions(conciertoRepository);
    }

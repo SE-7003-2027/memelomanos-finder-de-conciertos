@@ -71,7 +71,7 @@ public class ConciertoControllerTest {
     );
 
     when(conciertoService.buscarPaginado(
-            null, null, null, null, 0, 20))
+            null, null, null, null, null, 0, 20))
             .thenReturn(respuesta);
 
     mockMvc.perform(get("/api/v1/conciertos"))
@@ -131,7 +131,7 @@ public class ConciertoControllerTest {
     );
 
     when(conciertoService.buscarPaginado(
-            null, null, LocalDate.of(2026, 12, 1), null, 0, 20))
+            null, null, LocalDate.of(2026, 12, 1), null, null, 0, 20))
             .thenReturn(respuesta);
 
     mockMvc.perform(get("/api/v1/conciertos")
@@ -183,7 +183,7 @@ public class ConciertoControllerTest {
             List.of(conciertoMock), 2, 10, 25, 3);
 
     when(conciertoService.buscarPaginado(
-            null, null, null, null, 2, 10))
+            null, null, null, null, null, 2, 10))
             .thenReturn(respuesta);
 
     mockMvc.perform(get("/api/v1/conciertos")

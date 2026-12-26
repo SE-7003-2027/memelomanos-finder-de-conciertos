@@ -72,6 +72,7 @@ public class ConciertoService {
             String ciudad,
             LocalDate fechaDesde,
             LocalDate fechaHasta,
+            Concierto.Tipo tipo,
             int pagina,
             int tamano) {
 
@@ -87,6 +88,10 @@ public class ConciertoService {
 
         Specification<Concierto> filtros =
                 construirFiltros(artista, ciudad, fechaDesde, fechaHasta);
+
+        if (tipo != null) {
+            filtros = filtros.and(ConciertoSpecifications.porTipo(tipo));
+        }
 
         PageRequest solicitud = PageRequest.of(
                 pagina,
