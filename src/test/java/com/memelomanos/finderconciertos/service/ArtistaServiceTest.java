@@ -11,6 +11,8 @@ import static org.mockito.Mockito.when;
 
 import com.memelomanos.finderconciertos.RelojDePrueba;
 import com.memelomanos.finderconciertos.exception.ArtistaSinSoundCloudException;
+import com.memelomanos.finderconciertos.integracion.lastfm.ArtistaSimilar;
+import com.memelomanos.finderconciertos.integracion.lastfm.LastFmCliente;
 import com.memelomanos.finderconciertos.integracion.soundcloud.ArtistaSoundCloud;
 import com.memelomanos.finderconciertos.integracion.soundcloud.ArtistaSoundCloud.Origen;
 import com.memelomanos.finderconciertos.integracion.soundcloud.SoundCloudCliente;
@@ -47,6 +49,7 @@ class ArtistaServiceTest {
             "Bad Bunny", BAD_BUNNY_GUIONES, null, "https://w.soundcloud.com/player/?url=auto", List.of(),
             "oembed", Origen.AUTOMATICO);
 
+    private final LastFmCliente lastFm = mock(LastFmCliente.class);
     private SoundCloudCliente api;
     private SoundCloudOEmbedCliente oEmbed;
     private ConciertoRepository conciertoRepository;
@@ -62,7 +65,7 @@ class ArtistaServiceTest {
         SoundCloudPropiedades propiedades = new SoundCloudPropiedades(
                 null, null, null, null, null, 5, Duration.ofHours(24), Duration.ofHours(6),
                 Duration.ofSeconds(5));
-        servicio = new ArtistaService(api, oEmbed, conciertoRepository, propiedades, reloj);
+        servicio = new ArtistaService(api, oEmbed, conciertoRepository, propiedades, lastFm, reloj);
     }
 
     private void conPerfilGuardado() {
@@ -70,6 +73,37 @@ class ArtistaServiceTest {
         concierto.setSoundcloudUrl(PERFIL);
         when(conciertoRepository.findFirstByArtistaIgnoreCaseAndSoundcloudUrlIsNotNull("Queen"))
                 .thenReturn(Optional.of(concierto));
+    }
+
+    @Test
+    void comparteSimilaresPorArtistaHastaQueVenceLaCache() {
+        ArtistaSimilar primero = new ArtistaSimilar("Airbourne", 0.91);
+        ArtistaSimilar segundo = new ArtistaSimilar("Krokus", 0.73);
+        when(lastFm.buscarSimilares("AC/DC", 10)).thenReturn(List.of(primero, segundo))
+                .thenReturn(List.of(segundo));
+
+        assertThat(servicio.obtenerSimilares(" AC/DC ", 1)).containsExactly(primero);
+        reloj.avanzar(Duration.ofHours(23));
+        assertThat(servicio.obtenerSimilares("ac/dc", 2)).containsExactly(primero, segundo);
+        verify(lastFm).buscarSimilares("AC/DC", 10);
+        reloj.avanzar(Duration.ofHours(1));
+        assertThat(servicio.obtenerSimilares("AC/DC", 2)).containsExactly(segundo);
+    }
+
+    @Test
+    void vuelveAConsultarSiLastFmNoRespondio() {
+        ArtistaSimilar similar = new ArtistaSimilar("Porter", 0.8);
+        when(lastFm.buscarSimilares("Zoé", 10)).thenReturn(List.of()).thenReturn(List.of(similar));
+
+        assertThat(servicio.obtenerSimilares("Zoé", 1)).isEmpty();
+        assertThat(servicio.obtenerSimilares("Zoé", 1)).containsExactly(similar);
+    }
+
+    @Test
+    void rechazaNombreVacioYLimitesFueraDeRango() {
+        assertThatThrownBy(() -> servicio.obtenerSimilares(" ", 1)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> servicio.obtenerSimilares("Queen", 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> servicio.obtenerSimilares("Queen", 11)).isInstanceOf(IllegalArgumentException.class);
     }
 
     // Orden de prioridad

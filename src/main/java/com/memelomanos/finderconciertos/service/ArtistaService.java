@@ -1,6 +1,8 @@
 package com.memelomanos.finderconciertos.service;
 
 import com.memelomanos.finderconciertos.exception.ArtistaSinSoundCloudException;
+import com.memelomanos.finderconciertos.integracion.lastfm.ArtistaSimilar;
+import com.memelomanos.finderconciertos.integracion.lastfm.LastFmCliente;
 import com.memelomanos.finderconciertos.integracion.soundcloud.ArtistaSoundCloud;
 import com.memelomanos.finderconciertos.integracion.soundcloud.NombresSoundCloud;
 import com.memelomanos.finderconciertos.integracion.soundcloud.SoundCloudCliente;
@@ -11,6 +13,7 @@ import com.memelomanos.finderconciertos.repository.ConciertoRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -21,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
+ * Consulta artistas similares en Last.fm y guarda los resultados por artista durante 24 horas.
  * Obtiene el perfil de SoundCloud de un artista siguiendo ADR-005, en
  * este orden:
  * <ol>
@@ -39,6 +43,11 @@ public class ArtistaService {
     // Tope para que nombres inventados no hagan crecer la cache sin limite.
     static final int MAXIMO_EN_CACHE = 500;
 
+    public static final int MAXIMO_SIMILARES = 10;
+    private static final Duration DURACION_SIMILARES = Duration.ofHours(24);
+
+    private final LastFmCliente lastFm;
+    private final Map<String, SimilaresEnCache> similares = new ConcurrentHashMap<>();
     private final SoundCloudCliente soundCloudCliente;
     private final SoundCloudOEmbedCliente oEmbedCliente;
     private final ConciertoRepository conciertoRepository;
@@ -50,20 +59,54 @@ public class ArtistaService {
     public ArtistaService(SoundCloudCliente soundCloudCliente,
                           SoundCloudOEmbedCliente oEmbedCliente,
                           ConciertoRepository conciertoRepository,
-                          SoundCloudPropiedades propiedades) {
-        this(soundCloudCliente, oEmbedCliente, conciertoRepository, propiedades, Clock.systemUTC());
+                          SoundCloudPropiedades propiedades,
+                          LastFmCliente lastFm) {
+        this(soundCloudCliente, oEmbedCliente, conciertoRepository, propiedades, lastFm, Clock.systemUTC());
     }
 
     ArtistaService(SoundCloudCliente soundCloudCliente,
                    SoundCloudOEmbedCliente oEmbedCliente,
                    ConciertoRepository conciertoRepository,
                    SoundCloudPropiedades propiedades,
+                   LastFmCliente lastFm,
                    Clock reloj) {
+        this.lastFm = lastFm;
         this.soundCloudCliente = soundCloudCliente;
         this.oEmbedCliente = oEmbedCliente;
         this.conciertoRepository = conciertoRepository;
         this.propiedades = propiedades;
         this.reloj = reloj;
+    }
+
+    private record SimilaresEnCache(List<ArtistaSimilar> artistas, Instant venceEn) {}
+
+    public List<ArtistaSimilar> obtenerSimilares(String nombre, int limite) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new IllegalArgumentException("El nombre del artista no puede estar vacío");
+        }
+        if (limite < 1 || limite > MAXIMO_SIMILARES) {
+            throw new IllegalArgumentException("El límite debe estar entre 1 y " + MAXIMO_SIMILARES);
+        }
+
+        String artista = nombre.strip();
+        String clave = artista.toLowerCase(Locale.ROOT);
+        Instant ahora = reloj.instant();
+        SimilaresEnCache entrada = similares.get(clave);
+        if (entrada == null || !ahora.isBefore(entrada.venceEn())) {
+            // Una misma consulta sirve para el detalle y las recomendaciones.
+            List<ArtistaSimilar> datos = lastFm.buscarSimilares(artista, MAXIMO_SIMILARES);
+            if (datos.isEmpty()) {
+                return List.of();
+            }
+            entrada = new SimilaresEnCache(datos, ahora.plus(DURACION_SIMILARES));
+            if (similares.size() >= MAXIMO_EN_CACHE) {
+                similares.values().removeIf(item -> !ahora.isBefore(item.venceEn()));
+            }
+            if (similares.size() < MAXIMO_EN_CACHE) {
+                similares.put(clave, entrada);
+            }
+        }
+        return entrada.artistas().stream().limit(limite).toList();
     }
 
     /**
