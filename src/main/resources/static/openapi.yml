@@ -256,6 +256,48 @@ paths:
         '404':
           $ref: '#/components/responses/NoEncontrado'
 
+  # Artistas similares
+  /artistas/similares:
+    get:
+      summary: Consultar artistas similares en Last.fm
+      description: >
+        Consulta pública. Los resultados no vacíos se guardan en memoria por
+        artista durante 24 horas. Sin clave, sin coincidencias o si Last.fm
+        falla, devuelve una lista vacía.
+      tags:
+        - Artistas
+      parameters:
+        - name: nombre
+          in: query
+          required: true
+          description: Nombre del artista, no puede estar vacío ni contener solo espacios.
+          schema:
+            type: string
+            minLength: 1
+          example: AC/DC
+        - name: limite
+          in: query
+          description: Número máximo de artistas que se devuelven.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 10
+      responses:
+        '200':
+          description: Artistas similares al solicitado
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArtistaSimilar'
+              example:
+                - nombre: Airbourne
+                  similitud: 0.91
+        '400':
+          $ref: '#/components/responses/PeticionInvalida'
+
   # Artistas
   /artistas/{nombre}/soundcloud:
     get:
@@ -1093,3 +1135,15 @@ components:
           type: integer
           format: int64
           description: Duración en milisegundos
+
+    ArtistaSimilar:
+      type: object
+      required: [nombre, similitud]
+      properties:
+        nombre:
+          type: string
+        similitud:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
