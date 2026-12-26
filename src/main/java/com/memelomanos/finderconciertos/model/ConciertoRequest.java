@@ -4,12 +4,19 @@ import com.fasterxml.jackson.annotation.JsonAnySetter;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.util.List;
 
 public class ConciertoRequest {
 
+    private static final int LONGITUD_MAXIMA_ARTISTA = 255;
+
     @NotBlank
     private String artista;
+
+    private Concierto.Tipo tipo;
+    private List<@NotBlank @Size(max = LONGITUD_MAXIMA_ARTISTA) String> artistas;
 
     @NotNull
     private LocalDate fecha;
@@ -35,6 +42,22 @@ public class ConciertoRequest {
 
     public void setArtista(String artista) {
         this.artista = artista;
+    }
+
+    public Concierto.Tipo getTipo() {
+        return tipo;
+    }
+
+    public void setTipo(Concierto.Tipo tipo) {
+        this.tipo = tipo;
+    }
+
+    public List<String> getArtistas() {
+        return artistas;
+    }
+
+    public void setArtistas(List<String> artistas) {
+        this.artistas = artistas;
     }
 
     public LocalDate getFecha() {
