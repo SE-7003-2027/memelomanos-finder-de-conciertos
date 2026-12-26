@@ -41,6 +41,7 @@ el mismo PR.
 | Marcar y quitar conciertos favoritos | Listo | Listo |
 | Login con contraseña y token JWT | Listo | Listo |
 | Escuchar al artista en SoundCloud | Listo (#81) | Listo (#82) |
+| Consultar artistas similares con Last.fm | Listo (#156) | Pendiente (#158) |
 | Integración continua | Listo | — |
 | Configuración de CORS | Listo | — |
 
@@ -52,6 +53,7 @@ el mismo PR.
 - **Autenticación:** correo y contraseña con token JWT. Ver [ADR-004](docs/adr/004-estrategia-de-autenticacion.md).
 - **Música del artista:** SoundCloud (reproductor embebido). Ver [ADR-005](docs/adr/005-integracion-con-soundcloud.md).
 - **Catálogo de conciertos:** Ticketmaster. Ver [ADR-007](docs/adr/007-sincronizacion-de-conciertos.md).
+- **Artistas similares:** Last.fm (método `artist.getSimilar`).
 
 # Cómo ejecutar el proyecto desde cero
 
@@ -232,6 +234,28 @@ El proveedor queda deshabilitado si falta la clave o si pones
 Las fechas se interpretan en el horario de Ciudad de México antes de enviarse en UTC.
 El cliente separa las peticiones al menos 250 ms y conserva los eventos ya recibidos
 si una página posterior falla.
+
+### Last.fm
+
+Inicia sesión en Last.fm y [registra la aplicación](https://www.last.fm/api/account/create).
+Copia el valor de **API key** y cárgalo en Bash antes de iniciar el backend.
+La clave es opcional y debe quedar fuera del repositorio.
+
+```bash
+read -rsp 'Clave de Last.fm: ' LASTFM_API_KEY
+printf '\n'
+export LASTFM_API_KEY
+./mvnw spring-boot:run
+```
+
+Para probar un nombre con diagonal, ejecuta en otra terminal:
+
+```bash
+curl --get 'http://localhost:8080/api/v1/artistas/similares' \
+  --data-urlencode 'nombre=AC/DC' --data 'limite=5'
+```
+
+Sin clave o si Last.fm falla, el endpoint devuelve una lista vacía (`[]`).
 
 ## 4. Levantar la interfaz
 
