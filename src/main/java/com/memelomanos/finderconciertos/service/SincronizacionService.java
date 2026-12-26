@@ -78,6 +78,11 @@ public class SincronizacionService {
             concierto.setFuente(evento.getFuente());
             concierto.setIdExterno(evento.getIdExterno());
             concierto.setArtista(evento.getArtista());
+            concierto.setTipo(evento.getTipo());
+            if (!concierto.getArtistas().equals(evento.getArtistas())) {
+                concierto.getArtistas().clear();
+                concierto.getArtistas().addAll(evento.getArtistas());
+            }
             concierto.setFecha(evento.getFecha());
             concierto.setCiudad(evento.getCiudad());
             concierto.setLugar(evento.getLugar());

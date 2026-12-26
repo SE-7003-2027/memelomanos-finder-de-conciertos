@@ -3,6 +3,7 @@ package com.memelomanos.finderconciertos.integracion.ticketmaster;
 import com.memelomanos.finderconciertos.integracion.ConciertoExterno;
 import com.memelomanos.finderconciertos.integracion.CriteriosBusqueda;
 import com.memelomanos.finderconciertos.integracion.ProveedorConciertos;
+import com.memelomanos.finderconciertos.model.Concierto;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -46,6 +47,24 @@ class TicketmasterProveedorTest {
                 "https://example.com/boletos/cafe-tacvba", "https://example.com/concierto-grande.jpg",
                 new BigDecimal("19.4241"), new BigDecimal("-99.1949"), new BigDecimal("850.0")
         ));
+        servidor.verify();
+    }
+
+    @Test
+    void reconoceFestivalesPorClasificacionONombreYConservaElCartel() {
+        var builder = RestClient.builder();
+        var servidor = MockRestServiceServer.bindTo(builder).build();
+        var proveedor = new TicketmasterProveedor(new TicketmasterCliente(builder, "clave-de-prueba"));
+        servidor.expect(queryParam("apikey", "clave-de-prueba"))
+                .andRespond(withSuccess(new ClassPathResource("ticketmaster/festivales.json"),
+                        MediaType.APPLICATION_JSON));
+
+        var eventos = proveedor.descargarCatalogo().eventos();
+
+        assertThat(eventos).extracting(ConciertoExterno::tipo)
+                .containsExactly(Concierto.Tipo.FESTIVAL, Concierto.Tipo.FESTIVAL);
+        assertThat(eventos.getFirst().artistas()).containsExactly("Café Tacvba", "Zoé");
+        assertThat(eventos.getLast().artistas()).containsExactly("Hello Seahorse!", "Porter");
         servidor.verify();
     }
 

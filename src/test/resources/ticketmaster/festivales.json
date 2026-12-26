@@ -1,0 +1,22 @@
+{
+  "_embedded": {
+    "events": [
+      {
+        "id": "festival-mx-001",
+        "name": "Sonidos del Valle",
+        "classifications": [{ "genre": { "name": "Festivals" } }],
+        "_embedded": {
+          "attractions": [{ "name": "Café Tacvba" }, { "name": "Zoé" }, { "name": "Zoé" }]
+        }
+      },
+      {
+        "id": "festival-mx-002",
+        "name": "Festival del Río",
+        "_embedded": {
+          "attractions": [{ "name": "Hello Seahorse!" }, { "name": "Porter" }]
+        }
+      }
+    ]
+  },
+  "page": { "number": 0, "totalPages": 1, "totalElements": 2 }
+}

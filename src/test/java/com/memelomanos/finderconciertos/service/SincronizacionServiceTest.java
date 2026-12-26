@@ -1,5 +1,7 @@
 package com.memelomanos.finderconciertos.service;
 
+import com.memelomanos.finderconciertos.integracion.ConciertoExterno;
+import com.memelomanos.finderconciertos.integracion.ProveedorFalso;
 import com.memelomanos.finderconciertos.integracion.ticketmaster.TicketmasterProveedor;
 import com.memelomanos.finderconciertos.model.Concierto;
 import com.memelomanos.finderconciertos.model.OpcionCompra;
@@ -16,6 +18,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +46,31 @@ class SincronizacionServiceTest {
     @BeforeEach
     void prepararTransaccion() {
         when(gestorTransacciones.getTransaction(any())).thenReturn(estadoTransaccion);
+    }
+
+    @Test
+    void sincronizaUnFestivalSinDuplicarElEventoNiLosArtistas() {
+        var fecha = LocalDate.of(2027, 5, 15);
+        var festival = new ConciertoExterno("TICKETMASTER", "tm-1", "Sonidos del Valle", fecha,
+                "CDMX", "Foro", null, null, null, null, null, Concierto.Tipo.FESTIVAL,
+                List.of("Café Tacvba", "Zoé"));
+        var otraVenta = new ConciertoExterno("VIAGOGO", "vg-1", "Sonidos del Valle", fecha,
+                "CDMX", "Foro", null, null, null, null, null);
+        var agregador = new AgregadorConciertosService(List.of(
+                ProveedorFalso.deReventa("VIAGOGO", List.of(otraVenta)),
+                new ProveedorFalso("TICKETMASTER", List.of(festival))), Duration.ofSeconds(1), Runnable::run);
+        var repositorio = mock(ConciertoRepository.class);
+        var guardado = new Concierto("Sonidos del Valle", fecha, "CDMX", "Foro");
+        guardado.getArtistas().add("Artista anterior");
+        when(repositorio.findByFecha(fecha)).thenReturn(List.of(guardado));
+        var servicio = new SincronizacionService(repositorio, agregador, gestorTransacciones);
+
+        assertThat(servicio.sincronizar()).isEqualTo(1);
+        assertThat(servicio.sincronizar()).isEqualTo(1);
+        verify(repositorio, times(2)).save(guardado);
+        assertThat(guardado.getTipo()).isEqualTo(Concierto.Tipo.FESTIVAL);
+        assertThat(guardado.getArtistas()).containsExactly("Café Tacvba", "Zoé");
+        assertThat(guardado.getOpcionesCompra()).hasSize(2);
     }
 
     @Test
