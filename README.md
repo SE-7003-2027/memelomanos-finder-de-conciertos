@@ -237,6 +237,9 @@ si una página posterior falla.
 
 ### Last.fm
 
+Desde el [1 de diciembre de 2026](https://support.last.fm/t/api-keys-will-require-pro-from-1st-december/121030),
+el titular de la clave necesita una suscripción Pro activa para consultar artistas similares
+(`artist.getSimilar`). Los usuarios de la aplicación no necesitan suscribirse.
 Inicia sesión en Last.fm y [registra la aplicación](https://www.last.fm/api/account/create).
 Copia el valor de **API key** y cárgalo en Bash antes de iniciar el backend.
 La clave es opcional y debe quedar fuera del repositorio.
