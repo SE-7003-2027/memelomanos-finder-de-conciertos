@@ -1,11 +1,13 @@
 package com.memelomanos.finderconciertos.controller;
 
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.memelomanos.finderconciertos.exception.ArtistaSinSoundCloudException;
+import com.memelomanos.finderconciertos.integracion.lastfm.ArtistaSimilar;
 import com.memelomanos.finderconciertos.integracion.soundcloud.ArtistaSoundCloud;
 import com.memelomanos.finderconciertos.integracion.soundcloud.ArtistaSoundCloud.Origen;
 import com.memelomanos.finderconciertos.integracion.soundcloud.ArtistaSoundCloud.PistaSoundCloud;
@@ -35,6 +37,24 @@ class ArtistaControllerTest {
 
     @MockBean
     private JwtService jwtService;
+
+    @Test
+    void consultaSimilaresSinTokenConLimitePredeterminado() throws Exception {
+        when(artistaService.obtenerSimilares("AC/DC", 10)).thenReturn(List.of(new ArtistaSimilar("Airbourne", 0.91)));
+
+        mockMvc.perform(get("/api/v1/artistas/similares").param("nombre", "AC/DC"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").value("Airbourne"))
+                .andExpect(jsonPath("$[0].similitud").value(0.91));
+    }
+
+    @Test
+    void devuelveListaVaciaCuandoNoHaySimilares() throws Exception {
+        mockMvc.perform(get("/api/v1/artistas/similares").param("nombre", "Queen").param("limite", "8"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+        verify(artistaService).obtenerSimilares("Queen", 8);
+    }
 
     @Test
     @DisplayName("Regresa el perfil de SoundCloud sin pedir token")
