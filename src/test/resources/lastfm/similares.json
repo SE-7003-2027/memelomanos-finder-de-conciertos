@@ -1,0 +1,9 @@
+{
+  "similarartists": {
+    "artist": [
+      { "name": "Airbourne", "match": "0.91" },
+      { "name": "Krokus", "match": 0.73 }
+    ],
+    "@attr": { "artist": "AC/DC" }
+  }
+}
