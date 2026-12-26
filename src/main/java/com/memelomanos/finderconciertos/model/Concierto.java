@@ -1,13 +1,19 @@
 package com.memelomanos.finderconciertos.model;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import org.hibernate.annotations.ColumnDefault;
@@ -36,6 +42,18 @@ public class Concierto {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    public enum Tipo { CONCIERTO, FESTIVAL }
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Tipo tipo = Tipo.CONCIERTO;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "concierto_artista", joinColumns = @JoinColumn(name = "concierto_id"))
+    @OrderColumn(name = "posicion")
+    @Column(name = "artista", nullable = false)
+    private List<String> artistas = new ArrayList<>();
 
     private String artista;
     private LocalDate fecha;
@@ -89,6 +107,18 @@ public class Concierto {
 
     public Long getId() {
         return id;
+    }
+
+    public Tipo getTipo() {
+        return tipo;
+    }
+
+    public void setTipo(Tipo tipo) {
+        this.tipo = tipo;
+    }
+
+    public List<String> getArtistas() {
+        return artistas;
     }
 
     public String getArtista() {
