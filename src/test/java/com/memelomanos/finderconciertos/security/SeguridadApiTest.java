@@ -13,6 +13,7 @@ import com.memelomanos.finderconciertos.model.Usuario;
 import com.memelomanos.finderconciertos.service.ConciertoService;
 import com.memelomanos.finderconciertos.service.SincronizacionService;
 import com.memelomanos.finderconciertos.service.UsuarioService;
+import com.memelomanos.finderconciertos.service.RecomendacionService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,9 @@ public class SeguridadApiTest {
 
     @MockBean
     private UsuarioService usuarioService;
+
+    @MockBean
+    private RecomendacionService recomendacionService;
 
     @MockBean
     private ConciertoService conciertoService;

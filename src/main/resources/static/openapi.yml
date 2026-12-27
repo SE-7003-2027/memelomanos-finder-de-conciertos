@@ -785,7 +785,10 @@ paths:
   /usuarios/me/conciertos-recomendados:
     get:
       summary: Obtener conciertos recomendados
-      description: Devuelve una lista de próximos conciertos basándose en los artistas más escuchados por el usuario.
+      description: >
+        Devuelve conciertos próximos recomendados según los artistas
+        escuchados por el usuario. Considera artistas similares cuando
+        Last.fm está disponible y excluye los conciertos favoritos.
       security:
         - bearerAuth: []
       tags:
@@ -798,17 +801,58 @@ paths:
           required: false
           schema:
             type: string
+        - name: fechaDesde
+          in: query
+          description: Fecha inicial del filtro (formato YYYY-MM-DD)
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: fechaHasta
+          in: query
+          description: Fecha final del filtro (formato YYYY-MM-DD)
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: pagina
+          in: query
+          description: Número de página (comienza en 0)
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: tamano
+          in: query
+          description: Cantidad de resultados por página
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
       responses:
         '200':
-          description: Lista de conciertos recomendados
+          description: Página de conciertos recomendados
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Concierto'
+                $ref: '#/components/schemas/PaginaRecomendacionesResponse'
+        '400':
+          description: Parámetros de búsqueda inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/NoAutorizado'
+        '503':
+          description: El servicio de historial de artistas todavía no está disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
 # Componentes reutilizables
 components:
@@ -885,6 +929,60 @@ components:
         - tamano
         - totalElementos
         - totalPaginas
+
+    PaginaRecomendacionesResponse:
+      type: object
+      description: Respuesta paginada de conciertos recomendados
+      properties:
+        contenido:
+          type: array
+          description: Conciertos recomendados de la página actual
+          items:
+            $ref: '#/components/schemas/ConciertoRecomendado'
+        pagina:
+          type: integer
+          description: Número de página actual (comienza en 0)
+        tamano:
+          type: integer
+          description: Cantidad de elementos por página
+        totalElementos:
+          type: integer
+          format: int64
+          description: Cantidad total de recomendaciones
+        totalPaginas:
+          type: integer
+          description: Cantidad total de páginas
+        sinHistorial:
+          type: boolean
+          description: Indica si el usuario todavía no tiene artistas en su historial
+      required:
+        - contenido
+        - pagina
+        - tamano
+        - totalElementos
+        - totalPaginas
+        - sinHistorial
+
+    ConciertoRecomendado:
+      type: object
+      description: Concierto acompañado de su puntuación y motivo de recomendación
+      properties:
+        concierto:
+          $ref: '#/components/schemas/Concierto'
+        puntuacion:
+          type: number
+          format: double
+        motivo:
+          type: string
+          description: Explicación de por qué se recomienda el concierto
+        artistaSimilar:
+          type: boolean
+          description: Indica si la recomendación proviene de un artista similar
+      required:
+        - concierto
+        - puntuacion
+        - motivo
+        - artistaSimilar
 
     Error:
       type: object

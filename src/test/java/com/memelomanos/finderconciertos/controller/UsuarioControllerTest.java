@@ -10,6 +10,16 @@ import com.memelomanos.finderconciertos.model.Usuario;
 import com.memelomanos.finderconciertos.security.ConfiguracionSeguridad;
 import com.memelomanos.finderconciertos.security.JwtService;
 import com.memelomanos.finderconciertos.service.UsuarioService;
+import com.memelomanos.finderconciertos.model.PaginaRecomendacionesResponse;
+import com.memelomanos.finderconciertos.service.RecomendacionService;
+import com.memelomanos.finderconciertos.model.ArtistaRecomendacion;
+import com.memelomanos.finderconciertos.service.HistorialArtistasService;
+import com.memelomanos.finderconciertos.exception.HistorialNoDisponibleException;
+
+
+import java.util.List;
+import java.util.Set;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,11 +27,13 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -40,6 +52,12 @@ public class UsuarioControllerTest {
 
     @MockBean
     private JwtService jwtService;
+
+    @MockBean
+    private RecomendacionService recomendacionService;
+
+    @MockBean
+    private HistorialArtistasService historialArtistasService;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -166,5 +184,77 @@ public class UsuarioControllerTest {
                 .andExpect(status().isBadRequest());
 
         verify(usuarioService, never()).registrarUsuario(anyString(), anyString(), anyString());
+    }
+
+   @Test
+    @DisplayName("Debe retornar 503 cuando el historial no está disponible")
+    void obtenerRecomendaciones_SinHistorialDisponible_Retorna503() throws Exception {
+
+    ReflectionTestUtils.setField(usuarioMock, "id", 1L);
+
+    when(usuarioService.buscarPerfilPorCorreo(anyString()))
+            .thenReturn(usuarioMock);
+
+    when(historialArtistasService.obtenerArtistasEscuchados(1L))
+            .thenThrow(new HistorialNoDisponibleException(
+                    "El historial de artistas todavía no está disponible."));
+
+    mockMvc.perform(get("/api/v1/usuarios/me/conciertos-recomendados"))
+            .andExpect(status().isServiceUnavailable())
+            .andExpect(jsonPath("$.mensaje").exists());
+    }
+    @Test
+    @DisplayName("Debe retornar 400 si la página es negativa")
+    void obtenerRecomendaciones_PaginaNegativa_RetornaBadRequest() throws Exception {
+    mockMvc.perform(get("/api/v1/usuarios/me/conciertos-recomendados")
+                    .param("pagina", "-1"))
+            .andExpect(status().isBadRequest());
+
+    verifyNoInteractions(recomendacionService);
+    }
+
+    @Test
+    @DisplayName("Debe retornar 200 al obtener recomendaciones")
+    void obtenerRecomendaciones_ConHistorial_RetornaOk() throws Exception {
+
+    ReflectionTestUtils.setField(usuarioMock, "id", 1L);
+
+    when(usuarioService.buscarPerfilPorCorreo(anyString()))
+            .thenReturn(usuarioMock);
+
+    when(historialArtistasService.obtenerArtistasEscuchados(1L))
+            .thenReturn(List.of(
+                    new ArtistaRecomendacion("Zoé", 1.0, null, false)
+            ));
+
+    when(usuarioService.obtenerIdsFavoritosPorCorreo(anyString()))
+            .thenReturn(Set.of());
+
+    PaginaRecomendacionesResponse respuesta =
+            new PaginaRecomendacionesResponse(
+                    List.of(),
+                    0,
+                    10,
+                    0,
+                    0,
+                    false
+            );
+
+    when(recomendacionService.recomendarParaUsuario(
+            anyList(),
+            nullable(String.class),
+            nullable(java.time.LocalDate.class),
+            nullable(java.time.LocalDate.class),
+            anySet(),
+            eq(0),
+            eq(10)
+    )).thenReturn(respuesta);
+
+    mockMvc.perform(get("/api/v1/usuarios/me/conciertos-recomendados"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.sinHistorial").value(false))
+            .andExpect(jsonPath("$.pagina").value(0))
+            .andExpect(jsonPath("$.tamano").value(10))
+            .andExpect(jsonPath("$.contenido").isArray());
     }
 }
