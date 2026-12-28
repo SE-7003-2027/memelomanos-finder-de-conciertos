@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises, RouterLinkStub } from '@vue/test-utils'
-import { ErrorApi } from '@/api/cliente'
+import { ErrorApi, STATUS_SIN_CONEXION } from '@/api/cliente'
 
 vi.mock('vue-router', async () => {
   const { reactive } = await import('vue')
@@ -104,6 +104,23 @@ describe('ConciertoDetalleView', () => {
     const wrapperError = montar()
     await flushPromises()
     expect(wrapperError.find('[role="alert"]').text()).toBe('Error interno.')
+  })
+
+  it('muestra alerta cuando hay error de conexión con el servidor', async () => {
+    obtenerConcierto.mockRejectedValueOnce(
+      new ErrorApi(
+        STATUS_SIN_CONEXION,
+        'No se pudo conectar con el servidor. Revisa que el backend este corriendo.',
+      ),
+    )
+
+    const wrapper = montar()
+    await flushPromises()
+
+    expect(wrapper.find('h1').text()).toBe('No pudimos cargar el concierto')
+    expect(wrapper.find('[role="alert"]').text()).toContain('No se pudo conectar con el servidor')
+    expect(obtenerUrlSuperboletos).not.toHaveBeenCalled()
+    expect(obtenerUrlViagogo).not.toHaveBeenCalled()
   })
 
   it('ignora respuestas tardias si cambia el id de la ruta', async () => {
