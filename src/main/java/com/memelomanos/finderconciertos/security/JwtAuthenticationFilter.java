@@ -51,7 +51,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             new SimpleGrantedAuthority(PREFIJO_ROL + rol.name())
                     );
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            correo,
+                            new UsuarioAutenticado(jwtService.extraerUsuarioId(jwt), correo),
                             null,
                             autoridades
                     );

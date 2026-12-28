@@ -68,7 +68,7 @@ describe('iniciarSesion', () => {
       password: 'secreto123',
     })
     expect(api.obtenerUsuario).toHaveBeenCalledWith(7)
-    expect(api.obtenerFavoritos).toHaveBeenCalledWith(7)
+    expect(api.obtenerFavoritos).toHaveBeenCalledWith()
     expect(hayToken()).toBe(true)
     expect(usuarioActual.usuario).toEqual(USUARIO)
     expect(usuarioActual.favoritos).toEqual(FAVORITOS)
@@ -257,7 +257,7 @@ describe('datos y favoritos', () => {
 
     await agregarFavorito(nuevo)
 
-    expect(api.agregarFavorito).toHaveBeenCalledWith(7, 3)
+    expect(api.agregarFavorito).toHaveBeenCalledWith(3)
     expect(usuarioActual.favoritos).toEqual([...FAVORITOS, nuevo])
   })
 
@@ -289,7 +289,7 @@ describe('datos y favoritos', () => {
 
     await quitarFavorito(1)
 
-    expect(api.quitarFavorito).toHaveBeenCalledWith(7, 1)
+    expect(api.quitarFavorito).toHaveBeenCalledWith(1)
     expect(usuarioActual.favoritos).toEqual([FAVORITOS[1]])
   })
 })
