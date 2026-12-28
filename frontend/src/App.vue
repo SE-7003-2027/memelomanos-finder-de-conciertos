@@ -1,6 +1,6 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
-import { usuarioActual } from '@/stores/usuario'
+import { esAdmin, usuarioActual } from '@/stores/usuario'
 </script>
 
 <template>
@@ -10,6 +10,7 @@ import { usuarioActual } from '@/stores/usuario'
       <nav>
         <RouterLink to="/">Conciertos</RouterLink>
         <template v-if="usuarioActual.usuario">
+          <RouterLink v-if="esAdmin" to="/admin/conciertos">Admin</RouterLink>
           <RouterLink to="/perfil">Mi perfil</RouterLink>
         </template>
         <template v-else>
