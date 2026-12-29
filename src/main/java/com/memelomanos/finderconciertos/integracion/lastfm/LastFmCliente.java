@@ -16,8 +16,8 @@ public class LastFmCliente {
 
     LastFmCliente(RestClient cliente, String clave) {
         this.cliente = cliente;
-        this.clave = clave;
-        if (clave.isBlank()) {
+        this.clave = clave == null ? "" : clave;
+        if (this.clave.isBlank()) {
             log.warn("Sin LASTFM_API_KEY, no se consultaran artistas similares.");
         }
     }
