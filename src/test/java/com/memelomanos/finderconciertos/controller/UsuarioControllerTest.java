@@ -2,14 +2,18 @@ package com.memelomanos.finderconciertos.controller;
 
 import org.junit.jupiter.api.DisplayName;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memelomanos.finderconciertos.model.ArtistaUsuarioResponse;
 import com.memelomanos.finderconciertos.model.FavoritoRequest;
 import com.memelomanos.finderconciertos.model.LoginRequest;
 import com.memelomanos.finderconciertos.model.LoginResponse;
+import com.memelomanos.finderconciertos.model.OrigenArtista;
 import com.memelomanos.finderconciertos.model.RegistroRequest;
 import com.memelomanos.finderconciertos.model.Usuario;
 import com.memelomanos.finderconciertos.security.ConfiguracionSeguridad;
 import com.memelomanos.finderconciertos.security.JwtService;
+import com.memelomanos.finderconciertos.service.ArtistaUsuarioService;
 import com.memelomanos.finderconciertos.service.UsuarioService;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +41,9 @@ public class UsuarioControllerTest {
 
     @MockBean
     private UsuarioService usuarioService;
+
+    @MockBean
+    private ArtistaUsuarioService artistaUsuarioService;
 
     @MockBean
     private JwtService jwtService;
@@ -223,5 +230,63 @@ public class UsuarioControllerTest {
                 .andExpect(status().isOk());
 
         verify(usuarioService, times(1)).obtenerFavoritos(1L);
+    }
+
+    @Test
+    @DisplayName("GET/POST/DELETE /usuarios/me/artistas usa el id del token")
+    void gestionarMisArtistas_UsaIdDelToken() throws Exception {
+        ArtistaUsuarioResponse zoe = new ArtistaUsuarioResponse(
+                "Zoé", List.of(OrigenArtista.MANUAL), 0, 1.0);
+        when(artistaUsuarioService.listarArtistas(7L)).thenReturn(List.of(zoe));
+        when(artistaUsuarioService.agregarManual(7L, "Zoé")).thenReturn(zoe);
+
+        mockMvc.perform(get("/api/v1/usuarios/me/artistas").with(como(7L, "USUARIO")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").value("Zoé"))
+                .andExpect(jsonPath("$[0].peso").value(1.0));
+
+        mockMvc.perform(post("/api/v1/usuarios/me/artistas")
+                .with(como(7L, "USUARIO"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"Zoé\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nombre").value("Zoé"));
+
+        mockMvc.perform(delete("/api/v1/usuarios/me/artistas")
+                .with(como(7L, "USUARIO"))
+                .param("nombre", "AC/DC"))
+                .andExpect(status().isNoContent());
+
+        verify(artistaUsuarioService).eliminarArtista(7L, "AC/DC");
+    }
+
+    @Test
+    @DisplayName("POST /usuarios/me/artistas devuelve 400 si el nombre está vacío")
+    void agregarMiArtista_NombreVacio_RetornaBadRequest() throws Exception {
+        mockMvc.perform(post("/api/v1/usuarios/me/artistas")
+                .with(como(7L, "USUARIO"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nombre\":\"   \"}"))
+                .andExpect(status().isBadRequest());
+
+        verify(artistaUsuarioService, never()).agregarManual(anyLong(), anyString());
+    }
+
+    @Test
+    @DisplayName("GET /usuarios/me/artistas-top aplica límite por defecto y devuelve 400 si es inválido")
+    void obtenerMisArtistasTop_LimiteDefectoYValidacion() throws Exception {
+        when(artistaUsuarioService.obtenerArtistasTop(7L, ArtistaUsuarioService.LIMITE_DEFECTO))
+                .thenReturn(List.of());
+        when(artistaUsuarioService.obtenerArtistasTop(7L, 0))
+                .thenThrow(new IllegalArgumentException("Límite fuera de rango"));
+
+        mockMvc.perform(get("/api/v1/usuarios/me/artistas-top").with(como(7L, "USUARIO")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+
+        mockMvc.perform(get("/api/v1/usuarios/me/artistas-top")
+                .with(como(7L, "USUARIO"))
+                .param("limite", "0"))
+                .andExpect(status().isBadRequest());
     }
 }
