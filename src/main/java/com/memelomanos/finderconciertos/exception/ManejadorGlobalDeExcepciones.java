@@ -76,10 +76,12 @@ public class ManejadorGlobalDeExcepciones {
         return construir(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    // Parámetro con formato o tipo incorrecto, como una fechas invalidas
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorRespuesta> manejarTipoParametroIncorrecto(
             MethodArgumentTypeMismatchException ex) {
+        if (ex.getRequiredType() == int.class || ex.getRequiredType() == Integer.class) {
+            return construir(HttpStatus.BAD_REQUEST, "El parámetro '" + ex.getName() + "' debe ser un número entero");
+        }
         return construir(
                 HttpStatus.BAD_REQUEST,
                 "El parámetro '" + ex.getName()
