@@ -764,31 +764,113 @@ paths:
         '404':
           description: Concierto no encontrado en la lista del usuario
 
-  /usuarios/me/artistas-top:
+  /usuarios/me/artistas:
     get:
-      summary: Obtener artistas más escuchados
-      description: Devuelve la lista de los artistas más escuchados por el usuario.
+      summary: Listar mis artistas
+      description: Devuelve los artistas guardados del usuario autenticado combinando todas sus fuentes. Si no tiene artistas, devuelve una lista vacía.
       security:
         - bearerAuth: []
       tags:
         - Usuarios
-      parameters:
-        - name: limit
-          in: query
-          description: Cantidad máxima de artistas a devolver (ej. Top 10, Top 50)
-          required: false
-          schema:
-            type: integer
-            default: 10
       responses:
         '200':
-          description: Lista de artistas top obtenida exitosamente
+          description: Lista de artistas del usuario
           content:
             application/json:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Artista'
+                  $ref: '#/components/schemas/ArtistaUsuario'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+    post:
+      summary: Agregar un artista manualmente
+      description: Agrega o actualiza un artista con origen MANUAL (peso 1.0) normalizando su nombre igual que el agregador.
+      security:
+        - bearerAuth: []
+      tags:
+        - Usuarios
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - nombre
+              properties:
+                nombre:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  example: Zoé
+      responses:
+        '201':
+          description: Artista agregado o actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistaUsuario'
+        '400':
+          $ref: '#/components/responses/PeticionInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+    delete:
+      summary: Eliminar un artista del usuario
+      description: Elimina el artista indicado (de todas sus fuentes) para el usuario autenticado. El nombre se envía por query param para soportar caracteres como "/".
+      security:
+        - bearerAuth: []
+      tags:
+        - Usuarios
+      parameters:
+        - name: nombre
+          in: query
+          required: true
+          description: Nombre del artista a eliminar
+          schema:
+            type: string
+            minLength: 1
+          example: AC/DC
+      responses:
+        '204':
+          description: Artista eliminado (Sin contenido)
+        '400':
+          $ref: '#/components/responses/PeticionInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+
+  /usuarios/me/artistas-top:
+    get:
+      summary: Obtener los artistas que más escucha el usuario
+      description: >
+        Junta los artistas del usuario de todas sus fuentes (MANUAL, SPOTIFY, YOUTUBE, CSV)
+        y los ordena por peso (manuales primero con 1.0, luego proporcional por fuente).
+        Si el usuario no tiene artistas, regresa una lista vacía. Ver ADR-009.
+      security:
+        - bearerAuth: []
+      tags:
+        - Usuarios
+      parameters:
+        - name: limite
+          in: query
+          description: Cantidad máxima de artistas a devolver
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Lista de artistas del usuario ordenada por peso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArtistaUsuario'
+        '400':
+          $ref: '#/components/responses/PeticionInvalida'
         '401':
           $ref: '#/components/responses/NoAutorizado'
 
@@ -1067,21 +1149,37 @@ components:
           items:
             $ref: '#/components/schemas/Concierto'
 
-    Artista:
+    ArtistaUsuario:
       type: object
+      description: Artista que escucha el usuario, combinando todas sus fuentes (ADR-009)
       properties:
         nombre:
           type: string
-          description: Nombre del artista o banda
-        urlImagen:
-          type: string
-          format: uri
-          description: URL de la foto de perfil del artista
-        generos:
+          description: Nombre del artista como se muestra
+          example: Zoé
+        fuentes:
           type: array
-          description: Lista de géneros musicales asociados al artista
+          description: Fuentes donde aparece el artista
           items:
             type: string
+            enum: [MANUAL, SPOTIFY, YOUTUBE, CSV]
+          example: [MANUAL, SPOTIFY]
+        reproducciones:
+          type: integer
+          description: Reproducciones sumadas de las fuentes importadas (0 si solo se agregó a mano)
+          example: 342
+        peso:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: Peso normalizado del artista entre 0 y 1
+          example: 1.0
+      required:
+        - nombre
+        - fuentes
+        - reproducciones
+        - peso
 
     ArtistaSoundCloud:
       type: object

@@ -5,14 +5,18 @@ import com.memelomanos.finderconciertos.controller.SincronizacionController;
 import com.memelomanos.finderconciertos.controller.UsuarioController;
 import com.memelomanos.finderconciertos.integracion.superboletos.SuperboletosProveedor;
 import com.memelomanos.finderconciertos.integracion.viagogo.ViagogoProveedor;
+import com.memelomanos.finderconciertos.model.ArtistaUsuarioResponse;
 import com.memelomanos.finderconciertos.model.Concierto;
 import com.memelomanos.finderconciertos.model.ConciertoRequest;
 import com.memelomanos.finderconciertos.model.LoginResponse;
+import com.memelomanos.finderconciertos.model.OrigenArtista;
 import com.memelomanos.finderconciertos.model.RolUsuario;
 import com.memelomanos.finderconciertos.model.Usuario;
+import com.memelomanos.finderconciertos.service.ArtistaUsuarioService;
 import com.memelomanos.finderconciertos.service.ConciertoService;
 import com.memelomanos.finderconciertos.service.SincronizacionService;
 import com.memelomanos.finderconciertos.service.UsuarioService;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +66,9 @@ public class SeguridadApiTest {
 
     @MockBean
     private UsuarioService usuarioService;
+
+    @MockBean
+    private ArtistaUsuarioService artistaUsuarioService;
 
     @MockBean
     private ConciertoService conciertoService;
@@ -258,5 +265,21 @@ public class SeguridadApiTest {
                 .header("Authorization", "Bearer " + tokenAdmin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.procesados").value(5));
+    }
+
+    @Test
+    @DisplayName("Rutas /usuarios/me/artistas* exigen JWT y toman usuarioId de UsuarioAutenticado")
+    void artistasUsuario_ExigenJwtYTomanIdDelToken() throws Exception {
+        String tokenUsuario = jwtService.generarToken("ana@gmail.com", 9L, RolUsuario.USUARIO);
+        when(artistaUsuarioService.obtenerArtistasTop(9L, 20)).thenReturn(
+                List.of(new ArtistaUsuarioResponse("Zoé", List.of(OrigenArtista.MANUAL), 0, 1.0)));
+
+        mockMvc.perform(get("/api/v1/usuarios/me/artistas"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/v1/usuarios/me/artistas-top")
+                .header("Authorization", "Bearer " + tokenUsuario))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").value("Zoé"));
     }
 }
