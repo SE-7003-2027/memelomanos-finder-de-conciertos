@@ -4,6 +4,9 @@ import { onMounted, ref } from 'vue'
 import { buscarConciertos } from '@/api/conciertos'
 import BarraBusqueda from '@/components/BarraBusqueda.vue'
 import TarjetaConcierto from '@/components/TarjetaConcierto.vue'
+import TarjetaConciertoSkeleton from '@/components/TarjetaConciertoSkeleton.vue'
+
+const SKELETONS = 6
 
 const conciertos = ref([])
 const cargando = ref(true)
@@ -79,9 +82,14 @@ onMounted(() => {
       aria-live="polite"
       :aria-busy="cargando"
     >
-      <p v-if="cargando" class="texto-suave">
-        Buscando conciertos…
-      </p>
+      <template v-if="cargando">
+        <p class="solo-lectores">Buscando conciertos…</p>
+        <ul class="lista" aria-hidden="true">
+          <li v-for="n in SKELETONS" :key="n">
+            <TarjetaConciertoSkeleton />
+          </li>
+        </ul>
+      </template>
 
       <p v-else-if="error" class="aviso aviso-error" role="alert">
         {{ error }}
