@@ -57,6 +57,23 @@ class ArtistaControllerTest {
     }
 
     @Test
+    void rechazaLimiteFueraDeRango() throws Exception {
+        when(artistaService.obtenerSimilares("Queen", 11))
+                .thenThrow(new IllegalArgumentException("El límite debe estar entre 1 y 10"));
+
+        mockMvc.perform(get("/api/v1/artistas/similares").param("nombre", "Queen").param("limite", "11"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("El límite debe estar entre 1 y 10"));
+    }
+
+    @Test
+    void rechazaLimiteNoNumerico() throws Exception {
+        mockMvc.perform(get("/api/v1/artistas/similares").param("nombre", "Queen").param("limite", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("El parámetro 'limite' debe ser un número entero"));
+    }
+
+    @Test
     @DisplayName("Regresa el perfil de SoundCloud sin pedir token")
     void obtenerSoundCloud_DebeRetornarOk() throws Exception {
         when(artistaService.obtenerSoundCloud("Bad Bunny")).thenReturn(new ArtistaSoundCloud(

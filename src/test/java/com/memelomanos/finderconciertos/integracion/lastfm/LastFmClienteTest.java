@@ -34,6 +34,7 @@ class LastFmClienteTest {
     @Test
     void sinClaveNoHacePeticiones() {
         assertThat(new LastFmCliente(builder.build(), "").buscarSimilares("Queen", 1)).isEmpty();
+        assertThat(new LastFmCliente(builder.build(), null).buscarSimilares("Queen", 1)).isEmpty();
     }
 
     @Test
