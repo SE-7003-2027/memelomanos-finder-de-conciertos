@@ -1,6 +1,7 @@
 package com.memelomanos.finderconciertos.exception;
 
 import jakarta.validation.ConstraintViolationException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -84,6 +85,15 @@ public class ManejadorGlobalDeExcepciones {
                 HttpStatus.BAD_REQUEST,
                 "El parámetro '" + ex.getName()
                         + "' debe ser una fecha válida con formato YYYY-MM-DD");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorRespuesta> manejarArchivoDemasiadoGrande(
+            MaxUploadSizeExceededException ex) {
+        return construir(
+                HttpStatus.BAD_REQUEST,
+                "El archivo supera el tamaño máximo permitido. "
+                        + "El límite es de 10 MB por archivo y 50 MB por petición.");
     }
 
     private ResponseEntity<ErrorRespuesta> construir(HttpStatus status, String mensaje) {

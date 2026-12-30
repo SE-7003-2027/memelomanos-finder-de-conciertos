@@ -1,0 +1,26 @@
+[
+  {
+    "ts": "2024-01-01T12:00:00Z",
+    "master_metadata_album_artist_name": "Daft Punk",
+    "master_metadata_track_name": "Harder Better Faster Stronger",
+    "ms_played": 200000
+  },
+  {
+    "ts": "2024-01-01T12:05:00Z",
+    "master_metadata_album_artist_name": "Muse",
+    "master_metadata_track_name": "Starlight",
+    "ms_played": 180000
+  },
+  {
+    "ts": "2024-01-01T12:10:00Z",
+    "master_metadata_album_artist_name": "Muse",
+    "master_metadata_track_name": "Uprising",
+    "ms_played": 30000
+  },
+  {
+    "ts": "2024-01-01T12:15:00Z",
+    "master_metadata_album_artist_name": null,
+    "master_metadata_track_name": "Canción sin artista",
+    "ms_played": 150000
+  }
+]

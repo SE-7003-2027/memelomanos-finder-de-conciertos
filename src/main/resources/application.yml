@@ -2,6 +2,11 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
 
+  servlet:
+    multipart:
+      max-file-size: ${HISTORIAL_SPOTIFY_MAX_FILE_SIZE:10MB}
+      max-request-size: ${HISTORIAL_SPOTIFY_MAX_REQUEST_SIZE:50MB}
+
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/finder_conciertos}
     username: ${DB_USER:usuario}

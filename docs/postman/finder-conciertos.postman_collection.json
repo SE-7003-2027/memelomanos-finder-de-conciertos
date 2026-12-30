@@ -1063,6 +1063,29 @@
           }
         },
         {
+          "name": "Importar historial de Spotify",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/historial/spotify",
+              "host": ["{{baseUrl}}"],
+              "path": ["usuarios", "me", "historial", "spotify"]
+            },
+            "description": "Importa uno o varios archivos JSON del historial de Spotify. Admite StreamingHistory_music y Streaming_History_Audio. Solo cuenta reproducciones de al menos 30 segundos. Reemplaza los artistas SPOTIFY anteriores y conserva las demás fuentes. Guarda como máximo 50 artistas."
+          }
+        },
+        {
           "name": "Eliminar artista del usuario",
           "request": {
             "method": "DELETE",

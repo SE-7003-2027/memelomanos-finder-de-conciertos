@@ -1,0 +1,26 @@
+[
+  {
+    "endTime": "2024-01-01 12:00",
+    "artistName": "Daft Punk",
+    "trackName": "Around the World",
+    "msPlayed": 240000
+  },
+  {
+    "endTime": "2024-01-01 12:05",
+    "artistName": "Daft Punk",
+    "trackName": "One More Time",
+    "msPlayed": 180000
+  },
+  {
+    "endTime": "2024-01-01 12:10",
+    "artistName": "Radiohead",
+    "trackName": "Creep",
+    "msPlayed": 45000
+  },
+  {
+    "endTime": "2024-01-01 12:15",
+    "artistName": "Artista ignorado",
+    "trackName": "Canción corta",
+    "msPlayed": 20000
+  }
+]

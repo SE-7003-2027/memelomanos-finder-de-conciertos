@@ -874,6 +874,61 @@ paths:
         '401':
           $ref: '#/components/responses/NoAutorizado'
 
+  /usuarios/me/historial/spotify:
+    post:
+      summary: Importar historial de reproducciones de Spotify
+      description: >
+        Importa uno o varios archivos JSON del historial de Spotify.
+        Admite los formatos StreamingHistory_music_*.json y
+        Streaming_History_Audio_*.json. Solo cuenta reproducciones
+        con una duración mínima de 30 segundos. Reemplaza los artistas
+        de origen SPOTIFY del usuario, conserva las demás fuentes
+        y guarda como máximo los 50 artistas más reproducidos.
+      security:
+        - bearerAuth: []
+      tags:
+        - Usuarios
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - archivos
+              properties:
+                archivos:
+                  type: array
+                  description: Uno o varios archivos JSON del historial de Spotify.
+                  items:
+                    type: string
+                    format: binary
+            encoding:
+              archivos:
+                style: form
+                explode: true
+      responses:
+        '200':
+          description: Historial importado correctamente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reproduccionesLeidas:
+                    type: integer
+                    description: Número de reproducciones válidas importadas.
+                    example: 1250
+                  artistasGuardados:
+                    type: integer
+                    description: Número de artistas guardados (máximo 50).
+                    example: 50
+        '400':
+          description: Archivo vacío, formato incompatible o tamaño excedido.
+          $ref: '#/components/responses/PeticionInvalida'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+
   /usuarios/me/conciertos-recomendados:
     get:
       summary: Obtener conciertos recomendados

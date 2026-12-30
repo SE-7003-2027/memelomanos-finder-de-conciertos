@@ -17,4 +17,6 @@ public interface ArtistaUsuarioRepository extends JpaRepository<ArtistaUsuario, 
             OrigenArtista origen);
 
     void deleteByUsuarioIdAndArtista(Long usuarioId, String artista);
+
+    void deleteByUsuarioIdAndOrigen(Long usuarioId, OrigenArtista origen);
 }
