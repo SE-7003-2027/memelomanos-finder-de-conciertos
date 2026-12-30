@@ -171,4 +171,35 @@ public class ConciertoServiceTest {
 
     verifyNoInteractions(conciertoRepository);
    }
+
+    @Test
+    @DisplayName("Un concierto creado sin imagen toma la de otro concierto del mismo artista")
+    void crear_SinImagen_TomaLaDeOtroConciertoDelArtista() {
+        ConciertoRequest request = new ConciertoRequest();
+        request.setArtista("Zoé");
+        request.setCiudad("Puebla");
+
+        Concierto conImagen = new Concierto("Zoé", LocalDate.of(2027, 1, 10), "CDMX", "Palacio de los Deportes");
+        conImagen.setImagenUrl("https://example.com/zoe.jpg");
+        when(conciertoRepository.findFirstByArtistaIgnoreCaseAndImagenUrlIsNotNullOrderByIdAsc("Zoé"))
+                .thenReturn(Optional.of(conImagen));
+        when(conciertoRepository.save(any(Concierto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        Concierto resultado = conciertoService.crear(request);
+
+        assertEquals("https://example.com/zoe.jpg", resultado.getImagenUrl());
+    }
+
+    @Test
+    @DisplayName("Si ningún concierto del artista tiene imagen, el concierto queda sin imagen")
+    void crear_SinImagenNiOtroConcierto_QuedaSinImagen() {
+        ConciertoRequest request = new ConciertoRequest();
+        request.setArtista("Artista Nuevo");
+
+        when(conciertoRepository.findFirstByArtistaIgnoreCaseAndImagenUrlIsNotNullOrderByIdAsc("Artista Nuevo"))
+                .thenReturn(Optional.empty());
+        when(conciertoRepository.save(any(Concierto.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        assertNull(conciertoService.crear(request).getImagenUrl());
+    }
 }

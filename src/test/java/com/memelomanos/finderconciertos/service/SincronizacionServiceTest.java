@@ -275,4 +275,20 @@ class SincronizacionServiceTest {
         ));
         return evento;
     }
+
+    @Test
+    void despuesDeGuardarCompletaLasImagenesPorArtista() {
+        ConciertoRepository repositorio = mock(ConciertoRepository.class);
+        SincronizacionService servicio = new SincronizacionService(
+                repositorio, mock(AgregadorConciertosService.class), gestorTransacciones
+        );
+        when(repositorio.findByFuenteAndIdExterno("TICKETMASTER", "abc123")).thenReturn(Optional.empty());
+        when(repositorio.findByFecha(LocalDate.of(2027, 3, 20))).thenReturn(List.of());
+
+        assertThat(servicio.guardar(List.of(eventoEn("Recinto")))).isEqualTo(1);
+
+        var orden = inOrder(repositorio);
+        orden.verify(repositorio).save(any(Concierto.class));
+        orden.verify(repositorio).completarImagenesPorArtista();
+    }
 }
