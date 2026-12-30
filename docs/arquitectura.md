@@ -129,8 +129,10 @@ Para agregar un caso nuevo, crea la excepción en `exception/` y añade un
 
 ### Integración con SoundCloud
 
-`GET /api/v1/artistas/{nombre}/soundcloud` lo atiende `ArtistaController`,
-que llama a `ArtistaService`. El servicio prueba en orden (ADR-005):
+`GET /api/v1/artistas/soundcloud?nombre={nombre}` lo atiende
+`ArtistaController`, que llama a `ArtistaService`. La ruta anterior
+`/artistas/{nombre}/soundcloud` se conserva temporalmente por compatibilidad, aunque esta obsoleta.
+El servicio prueba en orden (ADR-005):
 
 ```mermaid
 flowchart TD
