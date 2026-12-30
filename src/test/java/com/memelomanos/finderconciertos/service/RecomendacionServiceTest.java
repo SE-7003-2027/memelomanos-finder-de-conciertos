@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ class RecomendacionServiceTest {
     private final LocalDate hoy = LocalDate.of(2026, 11, 25);
     private RecomendacionService servicio;
     private ConciertoRepository conciertoRepository;
+    private ArtistaService artistaService;
 
     @BeforeEach
     void configurarServicio() {
@@ -32,7 +34,17 @@ class RecomendacionServiceTest {
                 Instant.parse("2026-11-25T12:00:00Z"));
 
         conciertoRepository = Mockito.mock(ConciertoRepository.class);
-        servicio = new RecomendacionService(conciertoRepository, reloj);
+        artistaService = Mockito.mock(ArtistaService.class);
+
+        Mockito.when(artistaService.obtenerSimilares(
+                Mockito.anyString(),
+                Mockito.anyInt()))
+                .thenReturn(List.of());
+
+        servicio = new RecomendacionService(
+                conciertoRepository,
+                artistaService,
+                reloj);
     }
 
     private void configurarConciertos(List<Concierto> conciertos) {
@@ -189,6 +201,77 @@ class RecomendacionServiceTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> servicio.paginar(List.of(), 0, 101, false));
+    }
+
+    @Test
+    void recomendarParaUsuario_siNoTieneHistorial_retornaPaginaVacia() {
+        PaginaRecomendacionesResponse resultado =
+                servicio.recomendarParaUsuario(
+                        List.of(),
+                        null,
+                        null,
+                        null,
+                        Set.of(),
+                        0,
+                        20);
+
+        assertTrue(resultado.sinHistorial());
+        assertTrue(resultado.contenido().isEmpty());
+        assertEquals(0, resultado.totalElementos());
+
+        Mockito.verifyNoInteractions(conciertoRepository);
+        Mockito.verifyNoInteractions(artistaService);
+    }
+
+    @Test
+    void recomendarParaUsuario_siLastFmFalla_conservaArtistasDirectos() {
+        Concierto concierto =
+                concierto(1L, "Queen", hoy.plusDays(10));
+
+        configurarConciertos(List.of(concierto));
+
+        Mockito.when(artistaService.obtenerSimilares(
+                "Queen",
+                ArtistaService.MAXIMO_SIMILARES))
+                .thenThrow(new RuntimeException("Last.fm no disponible"));
+
+        PaginaRecomendacionesResponse resultado =
+                servicio.recomendarParaUsuario(
+                        List.of(directo("Queen", 1.0)),
+                        null,
+                        null,
+                        null,
+                        Set.of(),
+                        0,
+                        20);
+
+        assertFalse(resultado.sinHistorial());
+        assertEquals(1, resultado.contenido().size());
+        assertEquals(
+                "Escuchas a Queen",
+                resultado.contenido().get(0).motivo());
+    }
+
+    @Test
+    void recomendarParaUsuario_procesaDatosDePruebaEnMenosDe500Ms() {
+        Concierto concierto =
+                concierto(1L, "Queen", hoy.plusDays(10));
+
+        configurarConciertos(List.of(concierto));
+
+        assertTimeout(Duration.ofMillis(500), () -> {
+            PaginaRecomendacionesResponse resultado =
+                    servicio.recomendarParaUsuario(
+                            List.of(directo("Queen", 1.0)),
+                            null,
+                            null,
+                            null,
+                            Set.of(),
+                            0,
+                            20);
+
+            assertEquals(1, resultado.contenido().size());
+        });
     }
 
     private ArtistaRecomendacion directo(String nombre, double peso) {
