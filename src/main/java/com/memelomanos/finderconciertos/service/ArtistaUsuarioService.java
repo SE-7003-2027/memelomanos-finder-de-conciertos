@@ -4,9 +4,11 @@ import com.memelomanos.finderconciertos.model.ArtistaUsuario;
 import com.memelomanos.finderconciertos.model.ArtistaUsuarioResponse;
 import com.memelomanos.finderconciertos.model.OrigenArtista;
 import com.memelomanos.finderconciertos.repository.ArtistaUsuarioRepository;
+import com.memelomanos.finderconciertos.model.ArtistaRecomendacion;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 
 import java.time.Clock;
 import java.time.Instant;
@@ -19,10 +21,10 @@ import java.util.Map;
 
 /**
  * Administra los artistas que escucha cada usuario y calcula su ranking
- * combinando todas sus fuentes (ADR-009, #153).
+ * combinando sus fuentes
  */
 @Service
-public class ArtistaUsuarioService {
+public class ArtistaUsuarioService implements HistorialArtistasService {
 
     public static final int LIMITE_MINIMO = 1;
     public static final int LIMITE_DEFECTO = 20;
@@ -97,6 +99,19 @@ public class ArtistaUsuarioService {
         return listarArtistas(usuarioId).stream()
                 .limit(limite)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ArtistaRecomendacion> obtenerArtistasEscuchados(Long usuarioId) {
+    return listarArtistas(usuarioId).stream()
+            .limit(LIMITE_DEFECTO)
+            .map(a -> new ArtistaRecomendacion(
+                    a.nombre(),
+                    a.peso(),
+                    a.nombre(),
+                    false))
+            .toList();
     }
 
     @Transactional
