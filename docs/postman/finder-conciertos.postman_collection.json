@@ -893,16 +893,21 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/artistas/Queen/soundcloud",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "artistas",
-                "Queen",
-                "soundcloud"
-              ]
-            },
+            "raw": "{{baseUrl}}/artistas/soundcloud?nombre=Queen",
+            "host": [
+            "{{baseUrl}}"
+            ],
+           "path": [
+           "artistas",
+           "soundcloud"
+          ],
+          "query": [
+           {
+          "key": "nombre",
+          "value": "Queen"
+           }
+            ]
+          },
             "description": "Público. Responde 200 si el artista tiene perfil en SoundCloud (con credenciales, o con soundcloudUrl guardada en un concierto) y 404 con el formato de error común si no. Ver ADR-005."
           },
           "event": [
@@ -1006,6 +1011,69 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Artistas del usuario",
+      "item": [
+        {
+          "name": "Agregar artista manual",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Zoé\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/artistas",
+              "host": ["{{baseUrl}}"],
+              "path": ["usuarios", "me", "artistas"]
+            }
+          }
+        },
+        {
+          "name": "Listar mis artistas",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/artistas",
+              "host": ["{{baseUrl}}"],
+              "path": ["usuarios", "me", "artistas"]
+            }
+          }
+        },
+        {
+          "name": "Obtener mis artistas top",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/artistas-top?limite=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["usuarios", "me", "artistas-top"],
+              "query": [{ "key": "limite", "value": "20" }]
+            }
+          }
+        },
+        {
+          "name": "Eliminar artista del usuario",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/artistas?nombre=Zo%C3%A9",
+              "host": ["{{baseUrl}}"],
+              "path": ["usuarios", "me", "artistas"],
+              "query": [{ "key": "nombre", "value": "Zoé" }]
+            }
+          }
         }
       ]
     },

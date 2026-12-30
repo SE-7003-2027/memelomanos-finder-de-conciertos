@@ -3,12 +3,16 @@ package com.memelomanos.finderconciertos;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.memelomanos.finderconciertos.model.ArtistaUsuario;
 import com.memelomanos.finderconciertos.model.Concierto;
 import com.memelomanos.finderconciertos.model.OpcionCompra;
+import com.memelomanos.finderconciertos.model.OrigenArtista;
 import com.memelomanos.finderconciertos.model.Usuario;
+import com.memelomanos.finderconciertos.repository.ArtistaUsuarioRepository;
 import com.memelomanos.finderconciertos.repository.ConciertoRepository;
 import com.memelomanos.finderconciertos.repository.UsuarioRepository;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
@@ -46,6 +50,9 @@ class EsquemaBaseDeDatosTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private ArtistaUsuarioRepository artistaUsuarioRepository;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -103,6 +110,33 @@ class EsquemaBaseDeDatosTest {
         String rol = jdbcTemplate.queryForObject(
                 "SELECT rol FROM usuario WHERE id = ?", String.class, usuario.getId());
         assertThat(rol).isEqualTo("USUARIO");
+    }
+
+    @Test
+    @DisplayName("Respeta la restriccion uk_usuario_artista_origen")
+    void guardar_ArtistaUsuarioRepetido_Falla() {
+        Usuario usuario = usuarioRepository.saveAndFlush(
+                new Usuario("Luis", "luis.unico@example.com", "hash"));
+        Instant ahora = Instant.now();
+        artistaUsuarioRepository.saveAndFlush(new ArtistaUsuario(
+                usuario.getId(), "zoe", "Zoé", 0, OrigenArtista.MANUAL, ahora));
+
+        assertThatThrownBy(() -> artistaUsuarioRepository.saveAndFlush(new ArtistaUsuario(
+                usuario.getId(), "zoe", "ZOE", 0, OrigenArtista.MANUAL, ahora)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    @DisplayName("Borra los artistas del usuario en cascada al eliminar al usuario")
+    void eliminarUsuario_BorraSusArtistasEnCascada() {
+        Usuario usuario = usuarioRepository.saveAndFlush(
+                new Usuario("Luis", "luis.cascada@example.com", "hash"));
+        artistaUsuarioRepository.saveAndFlush(new ArtistaUsuario(
+                usuario.getId(), "zoe", "Zoé", 0, OrigenArtista.MANUAL, Instant.now()));
+
+        usuarioRepository.delete(usuario);
+        usuarioRepository.flush();
+        assertThat(artistaUsuarioRepository.findByUsuarioId(usuario.getId())).isEmpty();
     }
 
     private static Concierto importado() {
