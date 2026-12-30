@@ -30,9 +30,8 @@ function pagina(contenido, extra = {}) {
 
 const RECOMENDACION = {
   concierto: CONCIERTO,
-  puntaje: 0.8,
-  coincidencia: 'SIMILAR',
-  artistaRelacionado: 'Zoé',
+  puntuacion: 0.8,
+  artistaSimilar: true,
   motivo: 'Parecido a Zoé, que escuchas',
 }
 

@@ -11,7 +11,7 @@ export function obtenerArtistasTop(limite = 50) {
 
 /**
  * GET /usuarios/me/conciertos-recomendados -> PaginaRecomendaciones
- * { contenido: [{ concierto, puntaje, coincidencia, artistaRelacionado, motivo }],
+ * { contenido: [{ concierto, puntuacion, motivo, artistaSimilar }],
  *   pagina, tamano, totalElementos, totalPaginas, sinHistorial }
  * Los filtros vacios se ignoran.
  */

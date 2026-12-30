@@ -103,7 +103,8 @@ async function subir() {
 
 const mensajeExito = computed(() => {
   if (!resultado.value) return ''
-  const artistas = resultado.value.artistas?.length ?? 0
+  // El backend (#154) regresa artistasGuardados; se acepta tambien una lista.
+  const artistas = resultado.value.artistasGuardados ?? resultado.value.artistas?.length ?? 0
   const reproducciones = resultado.value.reproduccionesLeidas ?? 0
   const textoArtistas = artistas === 1 ? '1 artista' : `${artistas} artistas`
   return `Listo: leímos ${reproducciones.toLocaleString('es-MX')} reproducciones y encontramos ${textoArtistas}.`

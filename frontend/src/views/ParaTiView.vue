@@ -134,7 +134,7 @@ onMounted(() => {
 
           <ul class="lista">
             <li v-for="recomendacion in recomendaciones" :key="recomendacion.concierto.id">
-              <p class="motivo" :class="{ similar: recomendacion.coincidencia === 'SIMILAR' }">
+              <p class="motivo" :class="{ similar: recomendacion.artistaSimilar }">
                 <span aria-hidden="true">♪</span> {{ recomendacion.motivo }}
               </p>
               <TarjetaConcierto :concierto="recomendacion.concierto" />

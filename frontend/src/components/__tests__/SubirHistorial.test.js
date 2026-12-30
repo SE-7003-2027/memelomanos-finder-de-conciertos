@@ -60,10 +60,7 @@ describe('SubirHistorial', () => {
   })
 
   it('sube el historial, muestra el resultado y avisa al padre', async () => {
-    importarHistorial.mockResolvedValue({
-      reproduccionesLeidas: 1520,
-      artistas: [{ nombre: 'Zoé' }, { nombre: 'Caifanes' }],
-    })
+    importarHistorial.mockResolvedValue({ reproduccionesLeidas: 1520, artistasGuardados: 2 })
     const wrapper = mount(SubirHistorial)
     const archivos = [archivo('StreamingHistory_music_0.json')]
     await elegir(wrapper, archivos)

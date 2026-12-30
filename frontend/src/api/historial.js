@@ -7,7 +7,7 @@ export const FUENTES_HISTORIAL = ['spotify', 'youtube', 'csv']
 
 /**
  * POST /usuarios/me/historial/{fuente} con multipart/form-data (campo "archivos").
- * Responde { reproduccionesLeidas, artistas: [ArtistaUsuario] }.
+ * Responde { reproduccionesLeidas, artistasGuardados }.
  * 400 si el archivo no tiene el formato esperado.
  * @param {'spotify'|'youtube'|'csv'} fuente
  * @param {File[]} archivos
