@@ -42,6 +42,7 @@ public class SincronizacionService {
         return transaccion.execute(estado -> {
             int guardados = guardarEnTransaccion(catalogo.conciertos());
             catalogo.idsPorFuenteCompleta().forEach(this::marcarAusentes);
+            completarImagenes(guardados);
             return guardados;
         });
     }
@@ -49,7 +50,20 @@ public class SincronizacionService {
     public synchronized int guardar(List<Concierto> eventos) {
         // Abre la transacción después de consultar las APIs externas, incluso en llamadas de esta clase.
         // El bloqueo evita que dos sincronizaciones creen a la vez el mismo evento en esta instancia.
-        return transaccion.execute(estado -> guardarEnTransaccion(eventos));
+        return transaccion.execute(estado -> {
+            int guardados = guardarEnTransaccion(eventos);
+            completarImagenes(guardados);
+            return guardados;
+        });
+    }
+
+    // Los conciertos sin imagen (por ejemplo, los de Superboletos) toman la de
+    // otro concierto del mismo artista. Va al final porque vacia el contexto
+    // de persistencia.
+    private void completarImagenes(int guardados) {
+        if (guardados > 0) {
+            conciertos.completarImagenesPorArtista();
+        }
     }
 
     private void marcarAusentes(String fuente, Set<String> recibidos) {
