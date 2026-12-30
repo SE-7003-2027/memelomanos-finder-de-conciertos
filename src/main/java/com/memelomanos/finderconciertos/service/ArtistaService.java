@@ -45,6 +45,7 @@ public class ArtistaService {
 
     public static final int MAXIMO_SIMILARES = 10;
     private static final Duration DURACION_SIMILARES = Duration.ofHours(24);
+    private static final Duration DURACION_SIMILARES_VACIOS = Duration.ofHours(1);
 
     private final LastFmCliente lastFm;
     private final Map<String, SimilaresEnCache> similares = new ConcurrentHashMap<>();
@@ -95,10 +96,8 @@ public class ArtistaService {
         if (entrada == null || !ahora.isBefore(entrada.venceEn())) {
             // Una misma consulta sirve para el detalle y las recomendaciones.
             List<ArtistaSimilar> datos = lastFm.buscarSimilares(artista, MAXIMO_SIMILARES);
-            if (datos.isEmpty()) {
-                return List.of();
-            }
-            entrada = new SimilaresEnCache(datos, ahora.plus(DURACION_SIMILARES));
+            Duration duracion = datos.isEmpty() ? DURACION_SIMILARES_VACIOS : DURACION_SIMILARES;
+            entrada = new SimilaresEnCache(datos, ahora.plus(duracion));
             if (similares.size() >= MAXIMO_EN_CACHE) {
                 similares.values().removeIf(item -> !ahora.isBefore(item.venceEn()));
             }

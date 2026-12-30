@@ -91,12 +91,18 @@ class ArtistaServiceTest {
     }
 
     @Test
-    void vuelveAConsultarSiLastFmNoRespondio() {
+    void guardaRespuestaVaciaDeLastFmDuranteUnaHora() {
         ArtistaSimilar similar = new ArtistaSimilar("Porter", 0.8);
         when(lastFm.buscarSimilares("Zoé", 10)).thenReturn(List.of()).thenReturn(List.of(similar));
 
         assertThat(servicio.obtenerSimilares("Zoé", 1)).isEmpty();
+        reloj.avanzar(Duration.ofMinutes(59));
+        assertThat(servicio.obtenerSimilares("Zoé", 1)).isEmpty();
+        verify(lastFm).buscarSimilares("Zoé", 10);
+
+        reloj.avanzar(Duration.ofMinutes(1));
         assertThat(servicio.obtenerSimilares("Zoé", 1)).containsExactly(similar);
+        verify(lastFm, times(2)).buscarSimilares("Zoé", 10);
     }
 
     @Test
