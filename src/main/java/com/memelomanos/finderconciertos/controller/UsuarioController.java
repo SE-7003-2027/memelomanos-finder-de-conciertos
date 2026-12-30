@@ -1,34 +1,56 @@
 package com.memelomanos.finderconciertos.controller;
 
+import com.memelomanos.finderconciertos.model.AgregarArtistaRequest;
+import com.memelomanos.finderconciertos.model.ArtistaRecomendacion;
+import com.memelomanos.finderconciertos.model.ArtistaUsuarioResponse;
 import com.memelomanos.finderconciertos.model.Concierto;
 import com.memelomanos.finderconciertos.model.FavoritoRequest;
 import com.memelomanos.finderconciertos.model.LoginRequest;
 import com.memelomanos.finderconciertos.model.LoginResponse;
+import com.memelomanos.finderconciertos.model.PaginaRecomendacionesResponse;
 import com.memelomanos.finderconciertos.model.RegistroRequest;
 import com.memelomanos.finderconciertos.model.Usuario;
 import com.memelomanos.finderconciertos.security.UsuarioAutenticado;
+import com.memelomanos.finderconciertos.service.ArtistaUsuarioService;
+import com.memelomanos.finderconciertos.service.HistorialArtistasService;
+import com.memelomanos.finderconciertos.service.RecomendacionService;
 import com.memelomanos.finderconciertos.service.UsuarioService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 
 @Validated
 @RestController
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final RecomendacionService recomendacionService;
+    private final HistorialArtistasService historialArtistasService;
+    private final ArtistaUsuarioService artistaUsuarioService;
 
     @Autowired
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(
+        UsuarioService usuarioService,
+        RecomendacionService recomendacionService,
+        HistorialArtistasService historialArtistasService,
+        ArtistaUsuarioService artistaUsuarioService) {
         this.usuarioService = usuarioService;
+        this.recomendacionService = recomendacionService;
+        this.historialArtistasService = historialArtistasService;
+        this.artistaUsuarioService = artistaUsuarioService;
     }
 
     @PostMapping("/usuarios/registro")
@@ -102,6 +124,40 @@ public class UsuarioController {
         usuarioService.quitarFavorito(id, conciertoId);
     }
 
+    @GetMapping("/usuarios/me/conciertos-recomendados")
+    public PaginaRecomendacionesResponse obtenerConciertosRecomendados(
+            Authentication authentication,
+            @RequestParam(required = false) String ciudad,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate fechaDesde,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate fechaHasta,
+            @RequestParam(defaultValue = "0")
+            @Min(0) int pagina,
+            @RequestParam(defaultValue = "10")
+            @Min(1) @Max(100) int tamano) {
+
+        String correo = authentication.getName();
+        Usuario usuario = usuarioService.buscarPerfilPorCorreo(correo);
+
+        List<ArtistaRecomendacion> artistas =
+        historialArtistasService.obtenerArtistasEscuchados(usuario.getId());
+
+        Set<Long> favoritos =
+                usuarioService.obtenerIdsFavoritosPorCorreo(correo);
+
+        return recomendacionService.recomendarParaUsuario(
+                artistas,
+                ciudad,
+                fechaDesde,
+                fechaHasta,
+                favoritos,
+                pagina,
+                tamano);
+    }
+
     @GetMapping("/usuarios/me/favoritos")
     public List<Concierto> obtenerMisFavoritos(
             @AuthenticationPrincipal UsuarioAutenticado yo) {
@@ -123,6 +179,35 @@ public class UsuarioController {
         usuarioService.quitarFavorito(yo.id(), conciertoId);
     }
 
+    @GetMapping("/usuarios/me/artistas")
+    public List<ArtistaUsuarioResponse> listarMisArtistas(
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        return artistaUsuarioService.listarArtistas(yo.id());
+    }
+
+    @PostMapping("/usuarios/me/artistas")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ArtistaUsuarioResponse agregarMiArtista(
+            @Valid @RequestBody AgregarArtistaRequest request,
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        return artistaUsuarioService.agregarManual(yo.id(), request.nombre());
+    }
+
+    @DeleteMapping("/usuarios/me/artistas")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminarMiArtista(
+            @RequestParam String nombre,
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        artistaUsuarioService.eliminarArtista(yo.id(), nombre);
+    }
+
+    @GetMapping("/usuarios/me/artistas-top")
+    public List<ArtistaUsuarioResponse> obtenerMisArtistasTop(
+            @RequestParam(defaultValue = "" + ArtistaUsuarioService.LIMITE_DEFECTO) int limite,
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        return artistaUsuarioService.obtenerArtistasTop(yo.id(), limite);
+    }
+
     public record MiFavoritoRequest(
             @jakarta.validation.constraints.NotNull Long conciertoId) {
     }
@@ -130,11 +215,13 @@ public class UsuarioController {
     private void verificarAcceso(Long id, Authentication auth) {
         boolean esAdmin = auth.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+
         boolean esDueno = auth.getPrincipal() instanceof UsuarioAutenticado usuario
                 && id != null && id.equals(usuario.id());
 
         if (!esAdmin && !esDueno) {
-            throw new AccessDeniedException("No tienes permiso para acceder a este usuario");
+            throw new AccessDeniedException(
+                    "No tienes permiso para acceder a este usuario");
         }
     }
 }

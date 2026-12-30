@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 @Service
 public class UsuarioService {
@@ -69,6 +71,21 @@ public class UsuarioService {
         return usuarioRepository.findByCorreo(correo)
                 .orElseThrow(() ->
                         new UsuarioNoEncontradoException("Usuario no encontrado"));
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> obtenerIdsFavoritosPorCorreo(String correo) {
+    Usuario usuario = usuarioRepository.findByCorreo(correo)
+            .orElseThrow(() ->
+                    new UsuarioNoEncontradoException("Usuario no encontrado"));
+
+    Set<Long> idsFavoritos = new HashSet<>();
+
+    for (Concierto concierto : usuario.getFavoritos()) {
+        idsFavoritos.add(concierto.getId());
+    }
+
+    return idsFavoritos;
     }
 
     public Usuario agregarFavorito(Long usuarioId, Long conciertoId) {

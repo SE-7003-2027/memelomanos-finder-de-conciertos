@@ -1,6 +1,7 @@
 package com.memelomanos.finderconciertos.exception;
 
 import jakarta.validation.ConstraintViolationException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -31,6 +32,12 @@ public class ManejadorGlobalDeExcepciones {
     @ExceptionHandler(CorreoDuplicadoException.class)
     public ResponseEntity<ErrorRespuesta> manejarCorreoDuplicado(CorreoDuplicadoException ex) {
         return construir(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(HistorialNoDisponibleException.class)
+    public ResponseEntity<ErrorRespuesta> manejarHistorialNoDisponible(
+        HistorialNoDisponibleException ex) {
+    return construir(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -76,10 +83,12 @@ public class ManejadorGlobalDeExcepciones {
         return construir(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    // Parámetro con formato o tipo incorrecto, como una fechas invalidas
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorRespuesta> manejarTipoParametroIncorrecto(
             MethodArgumentTypeMismatchException ex) {
+        if (ex.getRequiredType() == int.class || ex.getRequiredType() == Integer.class) {
+            return construir(HttpStatus.BAD_REQUEST, "El parámetro '" + ex.getName() + "' debe ser un número entero");
+        }
         return construir(
                 HttpStatus.BAD_REQUEST,
                 "El parámetro '" + ex.getName()
