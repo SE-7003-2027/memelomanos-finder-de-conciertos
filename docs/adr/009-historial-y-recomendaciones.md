@@ -72,8 +72,14 @@ usuario se borran sus artistas.
 
 Se usa el método `artist.getSimilar` de la API de Last.fm. Recibe el
 nombre de un artista y devuelve artistas parecidos con un valor `match`
-entre 0 y 1. Solo pide una clave de API gratuita (`LASTFM_API_KEY`) y no
-requiere que el usuario tenga cuenta.
+entre 0 y 1. Pide una clave de API (`LASTFM_API_KEY`) y no requiere que
+el usuario de la app tenga cuenta.
+
+Desde el 1 de diciembre de 2026, Last.fm pide que el dueño de la clave
+tenga una suscripción Pro activa para usar este método; sin ella, la API
+responde con el error 33 ("Pro Required"). Por eso los artistas similares
+son un extra: si la clave no tiene Pro, la app sigue recomendando
+conciertos de los artistas del usuario, solo sin descubrimiento.
 
 Sigue las reglas del [ADR-006](./006-integraciones-externas.md) para
 integraciones: la clave vive en una variable de entorno y nunca llega al
@@ -118,17 +124,18 @@ toma el peso del artista del cartel que más le interese al usuario.
 
 ### 6. Contrato
 
-- `GET /usuarios/me/artistas-top?limite=20` (máximo 50) regresa una lista
-  de `ArtistaUsuario`.
+- `GET /usuarios/me/artistas-top?limite=` regresa los artistas del usuario
+  ordenados por peso, con sus fuentes y reproducciones.
 - `GET /usuarios/me/conciertos-recomendados` acepta `ciudad`, `fechaDesde`,
   `fechaHasta`, `pagina` y `tamano`, y regresa una página con los mismos
   campos de paginación que `GET /conciertos` (#140). Cada elemento trae el
-  concierto, su puntaje, el motivo y si la coincidencia es directa o por
-  similitud. `sinHistorial` es `true` cuando el usuario todavía no tiene
-  artistas, para que la interfaz lo invite a importar su historial.
+  concierto, su puntuación, el motivo y si la recomendación viene de un
+  artista similar. `sinHistorial` es `true` cuando el usuario todavía no
+  tiene artistas, para que la interfaz lo invite a importar su historial.
 
-Los endpoints para importar historial, administrar artistas y consultar
-artistas similares se agregan al contrato en sus propios issues.
+Los nombres exactos de los campos y los demás endpoints (importar
+historial, administrar artistas y artistas similares) se definen en
+`openapi.yml` junto con su implementación (#153, #154, #156, #157).
 
 ## Consecuencias
 
@@ -151,7 +158,8 @@ artistas similares se agregan al contrato en sus propios issues.
 - El historial no se actualiza solo: hay que volver a subir el archivo.
 - Los formatos de exportación no son APIs oficiales y pueden cambiar.
 - Agregamos una dependencia externa más (Last.fm), con su propia clave y
-  sus términos de uso.
+  sus términos de uso. Para tener artistas similares, el dueño de la clave
+  necesita Last.fm Pro, que es de pago.
 - Los pesos (0.6, 0.3, 30 días, un año) son una primera aproximación; habrá
   que ajustarlos al probar con historiales reales.
 
@@ -169,6 +177,8 @@ artistas similares se agregan al contrato en sus propios issues.
 - **Calcular la similitud nosotros (artistas que se repiten en historiales
   de varios usuarios):** necesita muchos usuarios con historial para dar
   buenos resultados, y la app empieza sin ninguno. Se descarta.
-- **Otra API de artistas similares:** se eligió Last.fm porque solo pide una
-  clave gratuita, no requiere cuenta del usuario y regresa un puntaje de
-  similitud directo.
+- **Otra API de artistas similares:** se eligió Last.fm porque no requiere
+  cuenta del usuario y regresa un puntaje de similitud directo. Cuando se
+  escribió este ADR la clave era gratuita; desde diciembre de 2026 el método
+  pide Pro, así que si el equipo no lo paga, la recomendación funciona solo
+  con los artistas del usuario.
