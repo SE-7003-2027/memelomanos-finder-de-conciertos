@@ -39,6 +39,6 @@ y `message` (el `mensaje` que manda el backend).
 `ReproductorSoundCloud.vue` (#82) se usa en el detalle del concierto. No
 llama a la API hasta que el usuario presiona "Escuchar al artista", y
 muestra el widget oficial de SoundCloud en un `iframe` con la `widgetUrl`
-que regresa `GET /artistas/{nombre}/soundcloud` (nunca inserta HTML de
+que regresa `GET /artistas/soundcloud?nombre={nombre}` (nunca inserta HTML de
 terceros). Si el artista no tiene perfil (`404`) o hay un error, solo esa
 tarjeta cambia; el resto del detalle sigue igual. Ver ADR-005.

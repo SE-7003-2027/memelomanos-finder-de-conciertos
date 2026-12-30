@@ -4,6 +4,7 @@ import com.memelomanos.finderconciertos.integracion.soundcloud.ArtistaSoundCloud
 import com.memelomanos.finderconciertos.service.ArtistaService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -15,10 +16,16 @@ public class ArtistaController {
         this.artistaService = artistaService;
     }
 
-    // Perfil y pistas del artista en SoundCloud (#81). Es publico, igual
-    // que la consulta de conciertos, porque se usa en el detalle.
+    // Nueva ruta para permitir caracteres como /.
+    @GetMapping("/artistas/soundcloud")
+    public ArtistaSoundCloud obtenerSoundCloud(@RequestParam String nombre) {
+        return artistaService.obtenerSoundCloud(nombre);
+    }
+
+    //Ruta anterior.
+    @Deprecated
     @GetMapping("/artistas/{nombre}/soundcloud")
-    public ArtistaSoundCloud obtenerSoundCloud(@PathVariable String nombre) {
+    public ArtistaSoundCloud obtenerSoundCloudAntiguo(@PathVariable String nombre) {
         return artistaService.obtenerSoundCloud(nombre);
     }
 }
