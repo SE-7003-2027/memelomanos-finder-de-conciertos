@@ -691,17 +691,24 @@ Si el usuario no existe:
 Endpoint (público, no necesita token):
 
 ```text
-GET /api/v1/artistas/{nombre}/soundcloud
+GET /api/v1/artistas/soundcloud?nombre={nombre}
 ```
 
 Comando:
 
 ```bash
-curl -i "http://localhost:8080/api/v1/artistas/Queen/soundcloud"
+curl -i --get "http://localhost:8080/api/v1/artistas/soundcloud" \
+  --data-urlencode "nombre=Queen"
 ```
 
-Los nombres con espacios van codificados en la URL, por ejemplo
-`/artistas/Bad%20Bunny/soundcloud`. El nombre no distingue mayúsculas.
+El nombre se envía como parámetro de consulta y se codifica automáticamente. Por ejemplo, para AC/DC:
+
+```bash
+curl -i --get "http://localhost:8080/api/v1/artistas/soundcloud" \
+  --data-urlencode "nombre=AC/DC"
+```
+
+El nombre no distingue mayúsculas.
 
 El backend busca el perfil en este orden (ver ADR-005) y el campo
 `origen` de la respuesta indica cuál funcionó:
@@ -722,7 +729,8 @@ Para probar el Plan C basta con consultar un artista cuyo perfil esté en
 `soundcloud.com/<nombre>`:
 
 ```bash
-curl -i "http://localhost:8080/api/v1/artistas/Bad%20Bunny/soundcloud"
+curl -i --get "http://localhost:8080/api/v1/artistas/soundcloud" \
+  --data-urlencode "nombre=Bad Bunny"
 ```
 
 Para probar la URL manual, agrégala a un concierto con
@@ -1025,7 +1033,8 @@ Para las solicitudes que utilizan IDs en la URL, reemplazar los valores de ejemp
 | `/conciertos/{id}`                       | PUT    | `200 OK`         | `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`|
 | `/conciertos/{id}`                       | DELETE | `204 No Content` | `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (solo `ADMIN`)    |
 | `/admin/sincronizar`                     | POST   | `200 OK`         | `401 Unauthorized`, `403 Forbidden` (solo `ADMIN`, perfil `dev`)       |
-| `/artistas/{nombre}/soundcloud`          | GET    | `200 OK`         | `400 Bad Request`, `404 Not Found`                                     |
+| `/artistas/soundcloud?nombre={nombre}`   | GET    | `200 OK`         | `400 Bad Request`, `404 Not Found` |
+| `/artistas/{nombre}/soundcloud` (obsoleto) | GET | `200 OK` | `400 Bad Request`, `404 Not Found` |
 
 ### Descripción de los errores
 
@@ -1043,7 +1052,7 @@ El usuario tiene una sesión válida (rol `USUARIO`), pero intentó ejecutar una
 
 **404 Not Found**
 
-El recurso solicitado no existe, por ejemplo, cuando se consulta un usuario o un concierto que no están registrados, o se intenta quitar un favorito que no pertenece al usuario. En `/artistas/{nombre}/soundcloud` también se responde `404` cuando el artista no tiene perfil en SoundCloud o SoundCloud no respondió.
+El recurso solicitado no existe, por ejemplo, cuando se consulta un usuario o un concierto que no están registrados, o se intenta quitar un favorito que no pertenece al usuario. En `/artistas/soundcloud` también se responde `404` cuando el artista no tiene perfil en SoundCloud o SoundCloud no respondió.
 
 **409 Conflict**
 
