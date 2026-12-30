@@ -46,6 +46,14 @@ public class UsuarioControllerTest {
 
     private Usuario usuarioMock;
 
+    private org.springframework.test.web.servlet.request.RequestPostProcessor como(Long id, String rol) {
+        return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                .authentication(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        new com.memelomanos.finderconciertos.security.UsuarioAutenticado(id, "test@correo.com"),
+                        null,
+                        java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + rol))));
+    }
+
     @BeforeEach
     void setUp() {
         usuarioMock = new Usuario("Test User", "test@correo.com");
@@ -93,6 +101,7 @@ public class UsuarioControllerTest {
         when(usuarioService.agregarFavorito(anyLong(), anyLong())).thenReturn(usuarioMock);
 
         mockMvc.perform(post("/api/v1/usuarios/favoritos")
+                .with(como(1L, "USUARIO"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -104,7 +113,8 @@ public class UsuarioControllerTest {
     void eliminarUsuario_DebeRetornarNoContent() throws Exception {
         doNothing().when(usuarioService).eliminarUsuario(1L);
 
-        mockMvc.perform(delete("/api/v1/usuarios/1"))
+        mockMvc.perform(delete("/api/v1/usuarios/1")
+                .with(como(1L, "USUARIO")))
                 .andExpect(status().isNoContent());
         
         verify(usuarioService, times(1)).eliminarUsuario(1L);
@@ -166,5 +176,52 @@ public class UsuarioControllerTest {
                 .andExpect(status().isBadRequest());
 
         verify(usuarioService, never()).registrarUsuario(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    @DisplayName("Debe retornar 403 al eliminar a otro usuario")
+    void eliminarUsuario_OtroUsuario_RetornaForbidden() throws Exception {
+        mockMvc.perform(delete("/api/v1/usuarios/2")
+                .with(como(1L, "USUARIO")))
+                .andExpect(status().isForbidden());
+
+        verify(usuarioService, times(0)).eliminarUsuario(2L);
+    }
+
+    @Test
+    @DisplayName("Debe retornar 403 al agregar un favorito a otro usuario")
+    void agregarFavorito_OtroUsuario_RetornaForbidden() throws Exception {
+        FavoritoRequest request = new FavoritoRequest();
+        request.setUsuarioId(2L);
+        request.setConciertoId(10L);
+
+        mockMvc.perform(post("/api/v1/usuarios/favoritos")
+                .with(como(1L, "USUARIO"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+
+        verify(usuarioService, times(0)).agregarFavorito(2L, 10L);
+    }
+
+    @Test
+    @DisplayName("Un ADMIN puede eliminar a otro usuario")
+    void eliminarUsuario_Admin_RetornaNoContent() throws Exception {
+        mockMvc.perform(delete("/api/v1/usuarios/2")
+                .with(como(1L, "ADMIN")))
+                .andExpect(status().isNoContent());
+
+        verify(usuarioService, times(1)).eliminarUsuario(2L);
+    }
+
+    @Test
+    @DisplayName("/me/favoritos usa el id del token")
+    void misFavoritos_UsaIdDelToken() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/v1/usuarios/me/favoritos")
+                .with(como(1L, "USUARIO")))
+                .andExpect(status().isOk());
+
+        verify(usuarioService, times(1)).obtenerFavoritos(1L);
     }
 }
