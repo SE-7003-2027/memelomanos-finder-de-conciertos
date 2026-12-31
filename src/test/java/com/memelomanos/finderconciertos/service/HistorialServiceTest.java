@@ -104,6 +104,35 @@ class HistorialServiceTest {
         verify(repository, never()).saveAll(any(Iterable.class));
     }
 
+
+     @Test
+     @DisplayName("Rechaza campos inválidos sin borrar la importación anterior")
+        void importarSpotify_CamposInvalidos_NoBorraRegistrosAnteriores() {
+         String json = """
+            [
+              {
+                "artistName": null,
+                "msPlayed": "invalido"
+              }
+            ]
+            """;
+
+         MultipartFile archivo = new MockMultipartFile(
+            "archivos",
+            "StreamingHistory_music_0.json",
+            "application/json",
+            json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() ->
+            servicio.importarSpotify(7L, List.of(archivo)))
+            .isInstanceOf(IllegalArgumentException.class);
+
+         verify(repository, never()).deleteByUsuarioIdAndOrigen(
+            7L, OrigenArtista.SPOTIFY);
+        verify(repository, never()).saveAll(any(Iterable.class));
+    }
+
+
     @Test
     @DisplayName("Rechaza una importaciÃ³n sin archivos")
     void importarSpotify_SinArchivos_LanzaExcepcion() {
