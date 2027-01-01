@@ -1,7 +1,8 @@
 package com.memelomanos.finderconciertos.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.memelomanos.finderconciertos.integracion.historial.LectorHistorial;
+import com.memelomanos.finderconciertos.integracion.historial.LectorHistorialCsv;
+import com.memelomanos.finderconciertos.integracion.historial.LectorHistorialYouTube;
 import com.memelomanos.finderconciertos.integracion.historial.spotify.LectorHistorialSpotify;
 import com.memelomanos.finderconciertos.model.ArtistaUsuario;
 import com.memelomanos.finderconciertos.model.OrigenArtista;
@@ -35,9 +36,8 @@ class HistorialServiceTest {
     void setUp() {
         repository = mock(ArtistaUsuarioRepository.class);
 
-        LectorHistorial lector = new LectorHistorialSpotify(new ObjectMapper());
-
-        servicio = new HistorialService(repository, List.of(lector));
+        servicio = new HistorialService(repository, new LectorHistorialSpotify(new ObjectMapper()),
+                new LectorHistorialYouTube(), new LectorHistorialCsv());
     }
 
     @Test

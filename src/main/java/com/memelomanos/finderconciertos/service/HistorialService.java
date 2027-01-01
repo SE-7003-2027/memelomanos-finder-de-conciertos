@@ -2,6 +2,9 @@
 package com.memelomanos.finderconciertos.service;
 
 import com.memelomanos.finderconciertos.integracion.historial.LectorHistorial;
+import com.memelomanos.finderconciertos.integracion.historial.LectorHistorialCsv;
+import com.memelomanos.finderconciertos.integracion.historial.LectorHistorialYouTube;
+import com.memelomanos.finderconciertos.integracion.historial.spotify.LectorHistorialSpotify;
 import com.memelomanos.finderconciertos.model.ArtistaUsuario;
 import com.memelomanos.finderconciertos.model.OrigenArtista;
 import com.memelomanos.finderconciertos.repository.ArtistaUsuarioRepository;
@@ -23,19 +26,35 @@ public class HistorialService {
     private static final int LIMITE_ARTISTAS = 50;
 
     private final ArtistaUsuarioRepository artistaUsuarioRepository;
-    private final List<LectorHistorial> lectores;
+    private final LectorHistorialSpotify spotify;
+    private final LectorHistorialYouTube youtube;
+    private final LectorHistorialCsv csv;
 
-    public HistorialService(
-            ArtistaUsuarioRepository artistaUsuarioRepository,
-            List<LectorHistorial> lectores) {
+    public HistorialService(ArtistaUsuarioRepository artistaUsuarioRepository,
+            LectorHistorialSpotify spotify, LectorHistorialYouTube youtube, LectorHistorialCsv csv) {
         this.artistaUsuarioRepository = artistaUsuarioRepository;
-        this.lectores = lectores;
+        this.spotify = spotify;
+        this.youtube = youtube;
+        this.csv = csv;
     }
 
     @Transactional
-    public ResultadoImportacion importarSpotify(
-            Long usuarioId,
-            List<MultipartFile> archivos) {
+    public ResultadoImportacion importarSpotify(Long usuarioId, List<MultipartFile> archivos) {
+        return importar(usuarioId, archivos, OrigenArtista.SPOTIFY, spotify);
+    }
+
+    @Transactional
+    public ResultadoImportacion importarYouTube(Long usuarioId, List<MultipartFile> archivos) {
+        return importar(usuarioId, archivos, OrigenArtista.YOUTUBE, youtube);
+    }
+
+    @Transactional
+    public ResultadoImportacion importarCsv(Long usuarioId, List<MultipartFile> archivos) {
+        return importar(usuarioId, archivos, OrigenArtista.CSV, csv);
+    }
+
+    private ResultadoImportacion importar(Long usuarioId, List<MultipartFile> archivos,
+            OrigenArtista origen, LectorHistorial lector) {
 
         if (archivos == null || archivos.isEmpty()) {
             throw new IllegalArgumentException(
@@ -54,14 +73,15 @@ public class HistorialService {
             try {
                 byte[] contenido = archivo.getBytes();
 
-                LectorHistorial lector = lectores.stream()
-                        .filter(candidato -> candidato.soporta(
-                                archivo.getOriginalFilename(), contenido))
-                        .findFirst()
-                        .orElseThrow(() -> new IllegalArgumentException(
-                                "El archivo "
-                                        + archivo.getOriginalFilename()
-                                        + " no tiene un formato de historial compatible."));
+                if (!lector.soporta(archivo.getOriginalFilename(), contenido)) {
+                    String formato = switch (origen) {
+                        case CSV -> "un CSV UTF-8 con encabezado artista,reproducciones";
+                        case YOUTUBE -> "un JSON del historial de YouTube Music exportado con Google Takeout";
+                        default -> "un JSON del historial de Spotify";
+                    };
+                    throw new IllegalArgumentException(
+                            "El archivo no tiene un formato de historial compatible. Sube " + formato + ".");
+                }
 
                 Map<String, Integer> reproducciones = lector.leer(contenido);
 
@@ -84,14 +104,16 @@ public class HistorialService {
                             nombreNormalizado,
                             clave -> new DatosArtista(nombre.trim()));
 
-                    datos.reproducciones += cantidad;
-                    reproduccionesLeidas += cantidad;
+                    datos.reproducciones = Math.addExact(datos.reproducciones, cantidad);
+                    reproduccionesLeidas = Math.addExact(reproduccionesLeidas, cantidad);
                 }
 
             } catch (IOException e) {
                 throw new IllegalArgumentException(
                         "No se pudo leer el archivo de historial: "
                                 + archivo.getOriginalFilename(), e);
+            } catch (ArithmeticException e) {
+                throw new IllegalArgumentException("El total de reproducciones excede el límite permitido.", e);
             }
         }
 
@@ -116,13 +138,12 @@ public class HistorialService {
                     entrada.getKey(),
                     datos.nombreMostrado,
                     datos.reproducciones,
-                    OrigenArtista.SPOTIFY,
+                    origen,
                     Instant.now()));
         }
 
-        artistaUsuarioRepository.deleteByUsuarioIdAndOrigen(
-                usuarioId, OrigenArtista.SPOTIFY);
-
+        artistaUsuarioRepository.deleteByUsuarioIdAndOrigen(usuarioId, origen);
+        artistaUsuarioRepository.flush();
         artistaUsuarioRepository.saveAll(artistasParaGuardar);
 
         return new ResultadoImportacion(

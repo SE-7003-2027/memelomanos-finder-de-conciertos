@@ -31,9 +31,24 @@ public class HistorialController {
             @RequestParam("archivos") List<MultipartFile> archivos,
             @AuthenticationPrincipal UsuarioAutenticado yo) {
 
-        HistorialService.ResultadoImportacion resultado =
-                historialService.importarSpotify(yo.id(), archivos);
+        return respuesta(historialService.importarSpotify(yo.id(), archivos));
+    }
 
+    @PostMapping(value = "/youtube", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public HistorialImportacionResponse importarYouTube(
+            @RequestParam("archivos") List<MultipartFile> archivos,
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        return respuesta(historialService.importarYouTube(yo.id(), archivos));
+    }
+
+    @PostMapping(value = "/csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public HistorialImportacionResponse importarCsv(
+            @RequestParam("archivos") List<MultipartFile> archivos,
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        return respuesta(historialService.importarCsv(yo.id(), archivos));
+    }
+
+    private HistorialImportacionResponse respuesta(HistorialService.ResultadoImportacion resultado) {
         return new HistorialImportacionResponse(
                 resultado.reproduccionesLeidas(),
                 resultado.artistasGuardados());
