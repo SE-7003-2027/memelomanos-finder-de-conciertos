@@ -21,7 +21,8 @@ public record ConciertoExterno(
         List<String> artistas
 ) {
     public ConciertoExterno {
-        artistas = List.copyOf(artistas);
+        tipo = tipo == null ? Concierto.Tipo.CONCIERTO : tipo;
+        artistas = artistas == null ? List.of() : List.copyOf(artistas);
     }
 
     public ConciertoExterno(String fuente, String idExterno, String artista, LocalDate fecha,
