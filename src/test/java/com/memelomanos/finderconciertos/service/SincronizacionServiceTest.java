@@ -74,6 +74,30 @@ class SincronizacionServiceTest {
     }
 
     @Test
+    void conservaTipoYCartelCuandoSoloLlegaLaReventa() {
+        var fecha = LocalDate.of(2027, 5, 15);
+        var reventa = new ConciertoExterno("VIAGOGO", "vg-1", "Sonidos del Valle", fecha,
+                "CDMX", "Foro", "https://viagogo.example/boletos", null, null, null, null);
+        var agregador = new AgregadorConciertosService(
+                List.of(ProveedorFalso.deReventa("VIAGOGO", List.of(reventa))),
+                Duration.ofSeconds(1), Runnable::run);
+        var repositorio = mock(ConciertoRepository.class);
+        var guardado = new Concierto("Sonidos del Valle", fecha, "CDMX", "Foro");
+        guardado.setFuente("TICKETMASTER");
+        guardado.setIdExterno("tm-1");
+        guardado.setTipo(Concierto.Tipo.FESTIVAL);
+        guardado.getArtistas().addAll(List.of("Café Tacvba", "Zoé"));
+        when(repositorio.findByFecha(fecha)).thenReturn(List.of(guardado));
+        var servicio = new SincronizacionService(repositorio, agregador, gestorTransacciones);
+
+        assertThat(servicio.sincronizar()).isEqualTo(1);
+        verify(repositorio).save(guardado);
+        assertThat(guardado.getTipo()).isEqualTo(Concierto.Tipo.FESTIVAL);
+        assertThat(guardado.getArtistas()).containsExactly("Café Tacvba", "Zoé");
+        assertThat(guardado.getOpcionesCompra()).extracting(OpcionCompra::getFuente).containsExactly("VIAGOGO");
+    }
+
+    @Test
     void actualizaElMismoConciertoSusOpcionesYConservaElFavorito() {
         ConciertoRepository repositorio = mock(ConciertoRepository.class);
         SincronizacionService servicio = new SincronizacionService(
