@@ -8,11 +8,11 @@ Repositorio: https://github.com/SE-7003-2027/memelomanos-finder-de-conciertos
 
 ## Equipo
 
-- Ricardo Buendía
+- [Ricardo Buendía](https://github.com/ricardobuendiaa)
 - [Sofía Ochoa](https://github.com/soffochoa)
-- Miguel Ramírez
-- Ihebel Tenorio
-- Saúl Sánchez
+- [Miguel Ramírez](https://github.com/Sensationalforge)
+- [Ihebel Tenorio](https://github.com/IhebelTenorio)
+- [Saúl Sánchez](https://github.com/Saulssof)
 
 ## Qué es este proyecto
 
@@ -35,12 +35,15 @@ el mismo PR.
 | Búsqueda de conciertos por fecha | Listo | Listo |
 | Imágenes de conciertos | Listo | Listo |
 | Opciones de compra de conciertos | Listo | Listo |
+| Enlaces de búsqueda en Superboletos y Viagogo | Listo | Listo |
+| Paginación de la búsqueda de conciertos | Listo | Listo |
 | Alta, edición y baja de conciertos | Listo | — |
-| Sincronización con Ticketmaster (programada y manual con `POST /admin/sincronizar`, solo ADMIN) | Listo | — |
+| Sincronización del catálogo de conciertos (programada y manual con `POST /admin/sincronizar`, solo ADMIN) | Listo | — |
 | Registro, consulta, edición y baja de perfil | Listo | Listo |
-| Marcar y quitar conciertos favoritos | Listo | Listo |
+| Marcar y quitar conciertos favoritos (cada usuario accede solo a los suyos, salvo ADMIN) | Listo | Listo |
 | Login con contraseña y token JWT | Listo | Listo |
 | Escuchar al artista en SoundCloud | Listo (#81) | Listo (#82) |
+| Estados de carga tipo skeleton | — | Listo |
 | Integración continua | Listo | — |
 | Configuración de CORS | Listo | — |
 
@@ -51,14 +54,14 @@ el mismo PR.
 - **Base de datos:** PostgreSQL 16. Ver [ADR-003](docs/adr/003-eleccion-de-base-de-datos.md).
 - **Autenticación:** correo y contraseña con token JWT. Ver [ADR-004](docs/adr/004-estrategia-de-autenticacion.md).
 - **Música del artista:** SoundCloud (reproductor embebido). Ver [ADR-005](docs/adr/005-integracion-con-soundcloud.md).
-- **Catálogo de conciertos:** Ticketmaster. Ver [ADR-007](docs/adr/007-sincronizacion-de-conciertos.md).
+- **Catálogo de conciertos:** Ticketmaster; Superboletos y Viagogo ofrecen enlaces de búsqueda. Ver [ADR-006](docs/adr/006-integraciones-externas.md) y [ADR-007](docs/adr/007-sincronizacion-de-conciertos.md).
 
 # Cómo ejecutar el proyecto desde cero
 
 ## Requisitos previos
 
 - Java 21 (JDK). Comprueba con `java -version`.
-- Node.js 20 o más reciente, para la interfaz. Comprueba con `node -v`.
+- Node.js 22.22.2 o superior, para la interfaz. Comprueba con `node -v`.
 - Git.
 - Una de estas dos opciones para la base de datos:
   - Docker (Docker Desktop, Colima u OrbStack), o
@@ -267,6 +270,16 @@ DB_URL=jdbc:postgresql://localhost:5432/finder_conciertos ./mvnw test
 
 Al terminar, la consola muestra un resumen de puntaje por categoría de
 pruebas. GitHub Actions corre el mismo comando en cada PR (job `Tests`).
+
+### Pruebas automatizadas del frontend
+
+```bash
+cd frontend
+npm ci
+npm test
+```
+
+Usan Vitest. GitHub Actions las corre en cada PR (job `Frontend`).
 
 ### Pruebas manuales de la API
 

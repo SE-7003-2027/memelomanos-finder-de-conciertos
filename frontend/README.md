@@ -4,7 +4,7 @@ SPA con Vue 3 + Vite (ver ADR-002). Consume la API de Spring Boot por HTTP.
 
 ## Cómo levantarlo
 
-Requisitos: Node 20 o más reciente.
+Requisitos: Node 22.22.2 o superior.
 
 1. Levanta el backend (`./mvnw spring-boot:run` en la raíz, puerto 8080).
 2. En otra terminal:
