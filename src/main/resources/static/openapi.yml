@@ -929,6 +929,80 @@ paths:
         '401':
           $ref: '#/components/responses/NoAutorizado'
 
+  /usuarios/me/historial/youtube:
+    post:
+      summary: Importar historial de YouTube Music
+      description: >
+        Lee archivos JSON de Google Takeout. Cuenta las entradas con header YouTube Music y toma el artista de subtitles[0].name sin el sufijo - Topic.
+        Reemplaza solo los artistas con origen YOUTUBE del usuario y conserva las demás fuentes.
+        Guarda como máximo los 50 artistas más reproducidos.
+      security:
+        - bearerAuth: []
+      tags:
+        - Usuarios
+      requestBody:
+        $ref: '#/components/requestBodies/ArchivosHistorial'
+      responses:
+        '200':
+          description: Historial importado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistorialImportacion'
+              example:
+                reproduccionesLeidas: 4
+                artistasGuardados: 3
+        '400':
+          description: Archivo faltante, vacío, con formato incompatible o con datos inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                mensaje: 'El archivo no tiene un formato de historial compatible. Sube un JSON del historial de YouTube Music exportado con Google Takeout.'
+                timestamp: '2027-01-01T12:00:00Z'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+
+  /usuarios/me/historial/csv:
+    post:
+      summary: Importar historial de CSV
+      description: >
+        Lee archivos CSV en UTF-8 con encabezado obligatorio artista,reproducciones.
+        Reemplaza solo los artistas con origen CSV del usuario y conserva las demás fuentes.
+        Guarda como máximo los 50 artistas más reproducidos.
+      security:
+        - bearerAuth: []
+      tags:
+        - Usuarios
+      requestBody:
+        $ref: '#/components/requestBodies/ArchivosHistorial'
+      responses:
+        '200':
+          description: Historial importado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistorialImportacion'
+              example:
+                reproduccionesLeidas: 60
+                artistasGuardados: 3
+        '400':
+          description: Archivo faltante, vacío, con formato incompatible o con datos inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 400
+                error: Bad Request
+                mensaje: 'El archivo no tiene un formato de historial compatible. Sube un CSV UTF-8 con encabezado artista,reproducciones.'
+                timestamp: '2027-01-01T12:00:00Z'
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+
   /usuarios/me/conciertos-recomendados:
     get:
       summary: Obtener conciertos recomendados
@@ -964,6 +1038,27 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  requestBodies:
+    ArchivosHistorial:
+      required: true
+      content:
+        multipart/form-data:
+          schema:
+            type: object
+            required:
+              - archivos
+            properties:
+              archivos:
+                type: array
+                description: Uno o varios archivos del historial. Repite el campo archivos para cada archivo.
+                items:
+                  type: string
+                  format: binary
+          encoding:
+            archivos:
+              style: form
+              explode: true
 
   responses:
     NoAutorizado:
@@ -1003,6 +1098,20 @@ components:
             timestamp: "2026-10-01T12:00:00"
 
   schemas:
+    HistorialImportacion:
+      type: object
+      required: [reproduccionesLeidas, artistasGuardados]
+      properties:
+        reproduccionesLeidas:
+          type: integer
+          minimum: 0
+          description: Reproducciones válidas contadas en la importación.
+        artistasGuardados:
+          type: integer
+          minimum: 0
+          maximum: 50
+          description: Número de artistas guardados para esta fuente.
+
 
     PaginaConciertos:
       type: object
