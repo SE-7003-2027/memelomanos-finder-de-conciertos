@@ -1,5 +1,6 @@
 package com.memelomanos.finderconciertos.security;
 
+import com.memelomanos.finderconciertos.config.FrontendConfig;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -75,8 +76,9 @@ public class ConfiguracionSeguridad {
                                 "/openapi.yml"
                         ).permitAll()
                         // Archivos y rutas del frontend (#163)
-                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/images/**", "/favicon.ico",
-                                "/registro", "/entrar", "/perfil").permitAll()
+                        .requestMatchers(HttpMethod.GET, FrontendConfig.RUTAS_FRONTEND).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/index.html", "/assets/**", "/images/**",
+                                "/favicon.ico").permitAll()
                         // 5. Alta, edicion y baja de conciertos y rutas de administracion solo para ADMIN
                         .requestMatchers(HttpMethod.POST, "/api/v1/conciertos", "/conciertos").hasRole(ROL_ADMIN)
                         .requestMatchers(HttpMethod.PUT, "/api/v1/conciertos/**", "/conciertos/**").hasRole(ROL_ADMIN)

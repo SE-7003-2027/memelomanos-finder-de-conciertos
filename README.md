@@ -297,6 +297,7 @@ Variables necesarias en Render:
 
 - `SPRING_PROFILES_ACTIVE=prod`
 - `DB_URL` (formato `jdbc:postgresql://servidor/base?sslmode=require`)
+  En Neon, usar la conexión directa (sin `-pooler`) por las migraciones de Flyway.
 - `DB_USER` y `DB_PASSWORD`
 - `JWT_SECRET` (clave larga y aleatoria, al menos 32 caracteres)
 - `TICKETMASTER_HABILITADO=true` y `TICKETMASTER_API_KEY`
@@ -308,4 +309,4 @@ editor SQL de Neon, cambiando el correo:
 
     UPDATE usuario SET rol = 'ADMIN' WHERE correo = 'correo@ejemplo.com';
 
-Para ejecutar en local también hay que definir `JWT_SECRET`.
+En local (perfil `dev`) hay una clave de desarrollo; en `prod`, `JWT_SECRET` es obligatorio.

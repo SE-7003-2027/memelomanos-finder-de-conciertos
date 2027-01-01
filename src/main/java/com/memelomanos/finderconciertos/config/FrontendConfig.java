@@ -8,9 +8,13 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class FrontendConfig implements WebMvcConfigurer {
 
+    public static final String[] RUTAS_FRONTEND = {
+        "/", "/conciertos/{id}", "/registro", "/entrar", "/perfil", "/para-ti", "/admin/conciertos"
+    };
+
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        for (String ruta : new String[] {"/conciertos/{id}", "/registro", "/entrar", "/perfil"}) {
+        for (String ruta : RUTAS_FRONTEND) {
             registry.addViewController(ruta).setViewName("forward:/index.html");
         }
     }
