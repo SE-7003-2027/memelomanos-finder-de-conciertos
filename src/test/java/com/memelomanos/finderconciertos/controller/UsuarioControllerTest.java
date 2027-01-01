@@ -61,9 +61,6 @@ public class UsuarioControllerTest {
     @MockBean
     private RecomendacionService recomendacionService;
 
-    @MockBean
-    private HistorialArtistasService historialArtistasService;
-
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -201,23 +198,6 @@ public class UsuarioControllerTest {
         verify(usuarioService, never()).registrarUsuario(anyString(), anyString(), anyString());
     }
 
-   @Test
-    @DisplayName("Debe retornar 503 cuando el historial no está disponible")
-    void obtenerRecomendaciones_SinHistorialDisponible_Retorna503() throws Exception {
-
-    ReflectionTestUtils.setField(usuarioMock, "id", 1L);
-
-    when(usuarioService.buscarPerfilPorCorreo(anyString()))
-            .thenReturn(usuarioMock);
-
-    when(historialArtistasService.obtenerArtistasEscuchados(1L))
-            .thenThrow(new HistorialNoDisponibleException(
-                    "El historial de artistas todavía no está disponible."));
-
-    mockMvc.perform(get("/api/v1/usuarios/me/conciertos-recomendados"))
-            .andExpect(status().isServiceUnavailable())
-            .andExpect(jsonPath("$.mensaje").exists());
-    }
     @Test
     @DisplayName("Debe retornar 400 si la página es negativa")
     void obtenerRecomendaciones_PaginaNegativa_RetornaBadRequest() throws Exception {
@@ -237,7 +217,7 @@ public class UsuarioControllerTest {
     when(usuarioService.buscarPerfilPorCorreo(anyString()))
             .thenReturn(usuarioMock);
 
-    when(historialArtistasService.obtenerArtistasEscuchados(1L))
+    when(artistaUsuarioService.obtenerArtistasEscuchados(1L))
             .thenReturn(List.of(
                     new ArtistaRecomendacion("Zoé", 1.0, null, false)
             ));

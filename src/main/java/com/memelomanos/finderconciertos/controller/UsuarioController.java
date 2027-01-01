@@ -1,6 +1,5 @@
 package com.memelomanos.finderconciertos.controller;
 
-import com.memelomanos.finderconciertos.exception.HistorialNoDisponibleException;
 import com.memelomanos.finderconciertos.model.AgregarArtistaRequest;
 import com.memelomanos.finderconciertos.model.ArtistaRecomendacion;
 import com.memelomanos.finderconciertos.model.ArtistaUsuarioResponse;
@@ -20,7 +19,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -40,18 +38,18 @@ public class UsuarioController {
 
     private final UsuarioService usuarioService;
     private final RecomendacionService recomendacionService;
-    private final ObjectProvider<HistorialArtistasService> historialArtistasServiceProvider;
+    private final HistorialArtistasService historialArtistasService;
     private final ArtistaUsuarioService artistaUsuarioService;
 
     @Autowired
     public UsuarioController(
-            UsuarioService usuarioService,
-            RecomendacionService recomendacionService,
-            ObjectProvider<HistorialArtistasService> historialArtistasServiceProvider,
-            ArtistaUsuarioService artistaUsuarioService) {
+        UsuarioService usuarioService,
+        RecomendacionService recomendacionService,
+        HistorialArtistasService historialArtistasService,
+        ArtistaUsuarioService artistaUsuarioService) {
         this.usuarioService = usuarioService;
         this.recomendacionService = recomendacionService;
-        this.historialArtistasServiceProvider = historialArtistasServiceProvider;
+        this.historialArtistasService = historialArtistasService;
         this.artistaUsuarioService = artistaUsuarioService;
     }
 
@@ -141,19 +139,11 @@ public class UsuarioController {
             @RequestParam(defaultValue = "10")
             @Min(1) @Max(100) int tamano) {
 
-        HistorialArtistasService historialService =
-                historialArtistasServiceProvider.getIfAvailable();
-
-        if (historialService == null) {
-            throw new HistorialNoDisponibleException(
-                    "El historial de artistas todavía no está disponible.");
-        }
-
         String correo = authentication.getName();
         Usuario usuario = usuarioService.buscarPerfilPorCorreo(correo);
 
         List<ArtistaRecomendacion> artistas =
-                historialService.obtenerArtistasEscuchados(usuario.getId());
+        historialArtistasService.obtenerArtistasEscuchados(usuario.getId());
 
         Set<Long> favoritos =
                 usuarioService.obtenerIdsFavoritosPorCorreo(correo);

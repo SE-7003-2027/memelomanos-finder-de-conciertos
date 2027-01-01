@@ -981,13 +981,6 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/NoAutorizado'
-        '503':
-          description: El servicio de historial de artistas todavía no está disponible
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-
 # Componentes reutilizables
 components:
   securitySchemes:
