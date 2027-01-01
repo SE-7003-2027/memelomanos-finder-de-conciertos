@@ -1,0 +1,3 @@
+# Clave ficticia, solo para las pruebas. No usar en otro entorno.
+jwt:
+  secret: clave-ficticia-solo-para-pruebas-automatizadas-0123456789

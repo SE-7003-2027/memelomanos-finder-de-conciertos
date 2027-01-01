@@ -285,3 +285,28 @@ pruebas. GitHub Actions corre el mismo comando en cada PR (job `Tests`).
 | [`docs/guia-de-estilo.md`](docs/guia-de-estilo.md) | Convenciones de código en Java y Vue |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Cómo trabajamos: issues, ramas, commits, PRs y revisiones |
 | [Wiki](https://github.com/SE-7003-2027/memelomanos-finder-de-conciertos/wiki) | Guías de inicio, referencia de la API, modelo de datos, estado del proyecto y problemas comunes |
+
+## Despliegue
+
+URL: pendiente.
+
+La aplicación corre en Render (con el `Dockerfile`) y la base de datos en Neon.
+La decisión está en `docs/adr/010-despliegue.md`.
+
+Variables necesarias en Render:
+
+- `SPRING_PROFILES_ACTIVE=prod`
+- `DB_URL` (formato `jdbc:postgresql://servidor/base?sslmode=require`)
+  En Neon, usar la conexión directa (sin `-pooler`) por las migraciones de Flyway.
+- `DB_USER` y `DB_PASSWORD`
+- `JWT_SECRET` (clave larga y aleatoria, al menos 32 caracteres)
+- `TICKETMASTER_HABILITADO=true` y `TICKETMASTER_API_KEY`
+
+Para volver a desplegar, usar "Manual Deploy" en el panel de Render.
+
+Para crear el administrador, registrarse en la aplicación y ejecutar en el
+editor SQL de Neon, cambiando el correo:
+
+    UPDATE usuario SET rol = 'ADMIN' WHERE correo = 'correo@ejemplo.com';
+
+En local (perfil `dev`) hay una clave de desarrollo; en `prod`, `JWT_SECRET` es obligatorio.

@@ -1,0 +1,26 @@
+# Perfil de produccion: se activa con SPRING_PROFILES_ACTIVE=prod.
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      # Sin conexiones en reposo, para que la base pueda suspenderse.
+      minimum-idle: 0
+      maximum-pool-size: 5
+  jpa:
+    show-sql: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+sincronizacion:
+  ticketmaster:
+    cron: "${TICKETMASTER_SINCRONIZACION_CRON:0 0 */6 * * *}"
