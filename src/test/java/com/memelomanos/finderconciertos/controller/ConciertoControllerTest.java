@@ -84,6 +84,25 @@ public class ConciertoControllerTest {
     }
 
     @Test
+    void buscarFiltraFestivalesPorTipo() throws Exception {
+        conciertoMock.setTipo(Concierto.Tipo.FESTIVAL);
+        when(conciertoService.buscarPaginado(null, null, null, null, Concierto.Tipo.FESTIVAL, 0, 20))
+                .thenReturn(new PaginaConciertosResponse(List.of(conciertoMock), 0, 20, 1, 1));
+
+        mockMvc.perform(get("/api/v1/conciertos").param("tipo", "FESTIVAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].tipo").value("FESTIVAL"));
+    }
+
+    @Test
+    void buscarRechazaUnTipoInvalido() throws Exception {
+        mockMvc.perform(get("/api/v1/conciertos").param("tipo", "INVALIDO"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("El tipo debe ser CONCIERTO o FESTIVAL"));
+        verifyNoInteractions(conciertoService);
+    }
+
+    @Test
     void buscarPorId_DebeRetornarOkConOpcionesDeCompra() throws Exception {
         conciertoMock.agregarOpcionCompra(new OpcionCompra(
                 "TICKETMASTER", "https://ticketmaster.example/coldplay", new BigDecimal("1200.00"), false

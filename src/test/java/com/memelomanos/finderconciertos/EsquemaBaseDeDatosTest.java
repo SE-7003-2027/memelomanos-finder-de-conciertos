@@ -10,10 +10,12 @@ import com.memelomanos.finderconciertos.model.OrigenArtista;
 import com.memelomanos.finderconciertos.model.Usuario;
 import com.memelomanos.finderconciertos.repository.ArtistaUsuarioRepository;
 import com.memelomanos.finderconciertos.repository.ConciertoRepository;
+import com.memelomanos.finderconciertos.repository.ConciertoSpecifications;
 import com.memelomanos.finderconciertos.repository.UsuarioRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
@@ -137,6 +141,33 @@ class EsquemaBaseDeDatosTest {
         usuarioRepository.delete(usuario);
         usuarioRepository.flush();
         assertThat(artistaUsuarioRepository.findByUsuarioId(usuario.getId())).isEmpty();
+    }
+
+    @Test
+    void persisteElCartelYEncuentraFestivalesSinDuplicadosAlPaginar() {
+        var fecha = LocalDate.of(2027, 5, 15);
+        var festival = new Concierto("Sonidos del Valle", fecha, "CDMX", "Foro");
+        festival.setTipo(Concierto.Tipo.FESTIVAL);
+        festival.getArtistas().addAll(List.of("Luna Roja", "Luna Azul"));
+        conciertoRepository.saveAndFlush(festival);
+        var otro = new Concierto("Sonidos de la Sierra", fecha.plusDays(1), "CDMX", "Foro");
+        otro.setTipo(Concierto.Tipo.FESTIVAL);
+        otro.getArtistas().add("Luna Nueva");
+        conciertoRepository.saveAndFlush(otro);
+        conciertoRepository.saveAndFlush(new Concierto("Luna Llena", fecha, "CDMX", "Foro"));
+
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT artista FROM concierto_artista WHERE concierto_id = ? ORDER BY posicion",
+                String.class, festival.getId())).containsExactly("Luna Roja", "Luna Azul");
+
+        var filtro = ConciertoSpecifications.porTipo(Concierto.Tipo.FESTIVAL)
+                .and(ConciertoSpecifications.porArtista("Luna"));
+        var pagina = conciertoRepository.findAll(filtro, PageRequest.of(0, 1, Sort.by("fecha")));
+        assertThat(pagina.getTotalElements()).isEqualTo(2);
+        assertThat(pagina.getTotalPages()).isEqualTo(2);
+        assertThat(pagina.getContent()).extracting(Concierto::getId).containsExactly(festival.getId());
+        assertThat(conciertoRepository.findAll(filtro, pagina.nextPageable()).getContent())
+                .extracting(Concierto::getId).containsExactly(otro.getId());
     }
 
     private static Concierto importado() {

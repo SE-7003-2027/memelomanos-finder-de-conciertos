@@ -115,6 +115,27 @@ public class ConciertoServiceTest {
     }
 
     @Test
+    void creaYEditaUnFestivalConCartelSinDuplicados() {
+        var solicitud = new ConciertoRequest();
+        solicitud.setTipo(Concierto.Tipo.FESTIVAL);
+        solicitud.setArtistas(List.of(" Zoé ", "Zoé", "Café Tacvba"));
+        when(conciertoRepository.save(any(Concierto.class))).thenAnswer(llamada -> llamada.getArgument(0));
+
+        Concierto festival = conciertoService.crear(solicitud);
+        assertEquals(Concierto.Tipo.FESTIVAL, festival.getTipo());
+        assertEquals(List.of("Zoé", "Café Tacvba"), festival.getArtistas());
+
+        when(conciertoRepository.findById(1L)).thenReturn(Optional.of(festival));
+        solicitud.setArtistas(List.of(" Porter ", "Porter"));
+        assertEquals(List.of("Porter"), conciertoService.actualizar(1L, solicitud).getArtistas());
+
+        solicitud.setTipo(Concierto.Tipo.CONCIERTO);
+        Concierto concierto = conciertoService.actualizar(1L, solicitud);
+        assertEquals(Concierto.Tipo.CONCIERTO, concierto.getTipo());
+        assertTrue(concierto.getArtistas().isEmpty());
+    }
+
+    @Test
     void buscarPaginado_DebeRetornarPaginaConMetadatos() {
     Concierto primero = new Concierto();
     primero.setArtista("Coldplay");
