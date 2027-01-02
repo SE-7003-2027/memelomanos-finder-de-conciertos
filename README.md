@@ -237,6 +237,8 @@ si una página posterior falla.
 
 ### Last.fm
 
+Datos de artistas similares proporcionados por [Last.fm](https://www.last.fm/).
+
 Desde el [1 de diciembre de 2026](https://support.last.fm/t/api-keys-will-require-pro-from-1st-december/121030),
 el titular de la clave necesita una suscripción Pro activa para consultar artistas similares
 (`artist.getSimilar`). Los usuarios de la aplicación no necesitan suscribirse.
