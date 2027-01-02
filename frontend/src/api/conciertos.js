@@ -35,3 +35,23 @@ export function obtenerUrlSuperboletos(id) {
 export function obtenerUrlViagogo(id) {
   return pedir(`/conciertos/${encodeURIComponent(id)}/viagogo`)
 }
+
+/** POST /conciertos -> concierto creado (201). Requiere rol ADMIN. */
+export function crearConcierto(datos) {
+  return pedir('/conciertos', { metodo: 'POST', cuerpo: datos })
+}
+
+/** PUT /conciertos/{id} -> concierto actualizado (200). Requiere rol ADMIN. */
+export function actualizarConcierto(id, datos) {
+  return pedir(`/conciertos/${encodeURIComponent(id)}`, { metodo: 'PUT', cuerpo: datos })
+}
+
+/** DELETE /conciertos/{id} (204). Requiere rol ADMIN. */
+export function eliminarConcierto(id) {
+  return pedir(`/conciertos/${encodeURIComponent(id)}`, { metodo: 'DELETE' })
+}
+
+/** POST /admin/sincronizar -> { procesados }. Requiere rol ADMIN. */
+export function sincronizarConciertos() {
+  return pedir('/admin/sincronizar', { metodo: 'POST' })
+}
