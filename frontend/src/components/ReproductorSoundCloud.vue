@@ -1,14 +1,14 @@
 <script setup>
-// Reproductor de SoundCloud para el detalle de un concierto (#82).
-// No pide nada hasta que el usuario lo abre, para que la vista cargue
-// rapido; si SoundCloud no tiene datos, el resto del detalle no cambia.
-//   <ReproductorSoundCloud :artista="concierto.artista" />
 import { computed, ref, watch } from 'vue'
 import { obtenerSoundCloudArtista } from '@/api/artistas'
+import logoSoundCloud from '@/assets/logos/soundcloud.svg'
 
 const props = defineProps({
   artista: { type: String, required: true },
+  integrado: { type: Boolean, default: false },
 })
+
+const emit = defineEmits(['cambio-apertura'])
 
 const WIDGET = 'https://w.soundcloud.com/player/'
 const BUSQUEDA_PERSONAS = 'https://soundcloud.com/search/people'
@@ -20,12 +20,9 @@ const error = ref('')
 const datos = ref(null)
 const pistaActual = ref(null)
 
-// Cuenta las peticiones para ignorar una respuesta vieja si el usuario
-// cambia de concierto mientras se estaba cargando la anterior.
+// Invalida las respuestas pendientes al cerrar o cambiar de artista.
 let peticionActual = 0
 
-// Si se elige una pista, el widget la reproduce sola; si no, muestra el
-// perfil con sus pistas. Solo aceptamos URLs del widget oficial.
 const urlWidget = computed(() => {
   if (pistaActual.value) {
     return `${WIDGET}?url=${encodeURIComponent(pistaActual.value.url)}&auto_play=true&show_comments=false&visual=false`
@@ -36,8 +33,6 @@ const urlWidget = computed(() => {
 
 const altoWidget = computed(() => (pistaActual.value ? 166 : 300))
 
-// Si el backend no encontro el perfil, o lo dedujo del nombre (#111), el
-// usuario puede buscarlo el mismo en SoundCloud.
 const urlBusqueda = computed(
   () => `${BUSQUEDA_PERSONAS}?q=${encodeURIComponent(props.artista)}`,
 )
@@ -45,7 +40,10 @@ const esAutomatico = computed(() => datos.value?.origen === 'automatico')
 
 async function cargar() {
   const numero = ++peticionActual
-  abierto.value = true
+  if (!abierto.value) {
+    abierto.value = true
+    emit('cambio-apertura', true)
+  }
   cargando.value = true
   sinPerfil.value = false
   error.value = ''
@@ -76,36 +74,55 @@ function formatearDuracion(milisegundos) {
   return `${minutos}:${segundos}`
 }
 
-// Vue reutiliza el componente al pasar de un concierto a otro: se cierra
-// para no mostrar la musica del artista anterior.
-watch(
-  () => props.artista,
-  () => {
-    peticionActual++
-    abierto.value = false
-    cargando.value = false
-    sinPerfil.value = false
-    error.value = ''
-    datos.value = null
-    pistaActual.value = null
-  },
-)
+function cerrar() {
+  peticionActual++
+  abierto.value = false
+  cargando.value = false
+  sinPerfil.value = false
+  error.value = ''
+  datos.value = null
+  pistaActual.value = null
+  emit('cambio-apertura', false)
+}
+
+watch(() => props.artista, cerrar)
 </script>
 
 <template>
-  <section class="tarjeta reproductor" aria-labelledby="titulo-reproductor">
-    <h2 id="titulo-reproductor">Escucha a {{ artista }}</h2>
+  <section
+    class="reproductor"
+    :class="integrado ? 'reproductor-integrado' : 'tarjeta'"
+    aria-labelledby="titulo-reproductor"
+  >
+    <div class="encabezado-reproductor">
+      <div class="encabezado-izq">
+        <img :src="logoSoundCloud" alt="" class="sc-logo" />
 
-    <button
-      v-if="!abierto"
-      type="button"
-      class="boton boton-primario"
-      @click="cargar"
+        <div class="encabezado-texto">
+          <h2 id="titulo-reproductor">Escucha a {{ artista }}</h2>
+          <p v-if="!abierto" class="subtitulo-reproductor">Adelanto en SoundCloud</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="boton-escuchar"
+        :aria-expanded="abierto"
+        aria-controls="contenido-reproductor"
+        @click="abierto ? cerrar() : cargar()"
+      >
+        <span class="icono-play" aria-hidden="true">{{ abierto ? '▴' : '▶' }}</span>
+        {{ abierto ? 'Ocultar reproductor' : 'Escuchar al artista' }}
+      </button>
+    </div>
+
+    <div
+      id="contenido-reproductor"
+      v-show="abierto"
+      class="contenido"
+      aria-live="polite"
+      :aria-busy="cargando"
     >
-      <span aria-hidden="true">▶</span> Escuchar al artista
-    </button>
-
-    <div v-else class="contenido" aria-live="polite" :aria-busy="cargando">
       <p v-if="cargando" class="texto-suave">Buscando a {{ artista }} en SoundCloud…</p>
 
       <div v-else-if="sinPerfil" class="estado-sin-perfil">
@@ -195,18 +212,146 @@ watch(
 .reproductor {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 16px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background-color: #e9dcc9;
+}
+
+.reproductor-integrado {
+  padding: 22px 28px;
+  border-radius: 0;
+  background: transparent;
+}
+
+.encabezado-reproductor,
+.encabezado-izq,
+.perfil,
+.pista {
+  display: flex;
+  align-items: center;
+}
+
+.encabezado-reproductor {
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.encabezado-izq,
+.perfil,
+.pista {
+  gap: 12px;
+}
+
+.encabezado-izq {
+  flex: 1;
+}
+
+.sc-logo {
+  width: 40px;
+  height: 40px;
+  padding: 7px;
+  border: 1px solid var(--color-borde);
+  border-radius: 50%;
+  background: var(--papel-alto);
+  flex-shrink: 0;
+}
+
+.encabezado-texto,
+.encabezado-izq,
+.perfil,
+.perfil-texto,
+.titulo {
+  min-width: 0;
 }
 
 .reproductor h2 {
-  font-size: 20px;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--tinta);
   overflow-wrap: anywhere;
 }
 
+.subtitulo-reproductor {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--color-suave);
+}
+
+.boton-escuchar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 0;
+  background: #2f2327;
+  color: var(--papel);
+  font-family: var(--fuente-texto);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease;
+}
+
+.boton-escuchar:hover {
+  background: var(--tinta);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(31, 20, 24, 0.22);
+}
+
+.icono-play {
+  display: inline-block;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.boton-escuchar:hover .icono-play {
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton-escuchar,
+  .icono-play {
+    transition: none;
+  }
+
+  .boton-escuchar:hover,
+  .boton-escuchar:hover .icono-play {
+    transform: none;
+  }
+}
+
+.boton-escuchar:focus-visible {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .reproductor-integrado {
+    padding: 18px 20px;
+  }
+}
+
+@media (max-width: 560px) {
+  .reproductor {
+    padding: 18px;
+  }
+
+  .encabezado-reproductor {
+    flex-wrap: wrap;
+  }
+
+  .boton-escuchar {
+    width: 100%;
+  }
+}
+
 .contenido {
-  display: flex;
-  flex-direction: column;
   gap: 16px;
   width: 100%;
 }
@@ -215,10 +360,17 @@ watch(
   margin: 0;
 }
 
+.contenido,
 .estado-error,
-.estado-sin-perfil {
+.estado-sin-perfil,
+.perfil-texto,
+.pistas ol {
   display: flex;
   flex-direction: column;
+}
+
+.estado-error,
+.estado-sin-perfil {
   align-items: flex-start;
   gap: 12px;
 }
@@ -228,13 +380,6 @@ a.boton {
   display: inline-block;
 }
 
-.perfil {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
 .avatar {
   flex-shrink: 0;
   border-radius: 50%;
@@ -242,10 +387,8 @@ a.boton {
   background: var(--color-acento-suave);
 }
 
-.perfil-texto {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.perfil-texto,
+.titulo {
   overflow-wrap: anywhere;
 }
 
@@ -275,8 +418,6 @@ a.boton {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
   gap: 6px;
 }
 
@@ -284,10 +425,7 @@ a.boton {
   font: inherit;
   width: 100%;
   min-height: 44px;
-  display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
   padding: 8px 12px;
   border: 1px solid var(--color-borde);
   border-radius: 8px;
@@ -310,11 +448,6 @@ a.boton {
 .pista:focus-visible {
   outline: 2px solid var(--color-acento);
   outline-offset: 2px;
-}
-
-.titulo {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .duracion {

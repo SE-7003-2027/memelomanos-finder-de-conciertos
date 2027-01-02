@@ -61,6 +61,23 @@ describe('estado inicial', () => {
 })
 
 describe('carga', () => {
+  it('oculta el reproductor y permite volver a abrirlo', async () => {
+    obtenerSoundCloudArtista.mockResolvedValue(PERFIL)
+    const wrapper = montar()
+
+    await abrir(wrapper)
+    const boton = botonConTexto(wrapper, 'Ocultar reproductor')
+    expect(boton.attributes('aria-expanded')).toBe('true')
+
+    await boton.trigger('click')
+    expect(wrapper.find('iframe').exists()).toBe(false)
+    expect(botonConTexto(wrapper, 'Escuchar al artista').attributes('aria-expanded')).toBe('false')
+
+    await abrir(wrapper)
+    expect(wrapper.find('iframe').exists()).toBe(true)
+    expect(wrapper.emitted('cambio-apertura')).toEqual([[true], [false], [true]])
+  })
+
   it('muestra el aviso de carga mientras espera la respuesta', async () => {
     const { promesa } = pendiente()
     obtenerSoundCloudArtista.mockReturnValue(promesa)

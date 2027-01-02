@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import BarraBusqueda from '../BarraBusqueda.vue'
 
@@ -39,6 +39,42 @@ describe('BarraBusqueda', () => {
       fechaDesde: '',
       fechaHasta: '',
     }]])
+  })
+
+  it.each([
+    { caso: 'si el contador y la primera tarjeta están visibles', contadorVisible: true, tarjetaVisible: true },
+    { caso: 'si solo el contador está visible', contadorVisible: true, tarjetaVisible: false },
+    { caso: 'si el contador está fuera de pantalla', contadorVisible: false, tarjetaVisible: false },
+  ])('controla el desplazamiento al buscar $caso', async ({ contadorVisible, tarjetaVisible }) => {
+    const contenedor = document.createElement('div')
+    const wrapper = mount(BarraBusqueda, { attachTo: contenedor })
+    const resultados = document.createElement('section')
+    const contador = document.createElement('p')
+    contador.className = 'cantidad'
+    contador.scrollIntoView = vi.fn()
+    const top = contadorVisible ? 50 : window.innerHeight + 10
+    vi.spyOn(contador, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 20 })
+    const lista = document.createElement('ul')
+    const tarjeta = document.createElement('li')
+    lista.className = 'lista'
+    const bottom = tarjetaVisible ? 160 : window.innerHeight + 100
+    vi.spyOn(tarjeta, 'getBoundingClientRect').mockReturnValue({ bottom })
+    lista.append(tarjeta)
+    resultados.append(contador, lista)
+    wrapper.element.after(resultados)
+
+    await wrapper.get('input[value="FESTIVAL"]').setValue()
+    await wrapper.setProps({ cargando: true })
+    await wrapper.setProps({ cargando: false })
+    expect(contador.scrollIntoView).not.toHaveBeenCalled()
+
+    await wrapper.get('form').trigger('submit')
+    await wrapper.setProps({ cargando: true })
+    expect(contador.scrollIntoView).not.toHaveBeenCalled()
+    await wrapper.setProps({ cargando: false })
+
+    expect(contador.scrollIntoView).toHaveBeenCalledTimes(contadorVisible && tarjetaVisible ? 0 : 1)
+    wrapper.unmount()
   })
 
   it('deshabilita controles y no emite buscar mientras esta cargando', async () => {

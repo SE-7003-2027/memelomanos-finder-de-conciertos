@@ -8,6 +8,7 @@ import { usuarioActual, esFavorito, agregarFavorito, quitarFavorito } from '@/st
 
 const props = defineProps({
   concierto: { type: Object, required: true },
+  compacto: { type: Boolean, default: false },
 })
 
 const route = useRoute()
@@ -35,7 +36,7 @@ async function alternar() {
 </script>
 
 <template>
-  <span class="favorito">
+  <span class="favorito" :class="{ 'favorito-compacto': compacto }">
     <button
       v-if="usuarioActual.usuario"
       type="button"
@@ -47,14 +48,22 @@ async function alternar() {
       :disabled="ocupado"
       @click="alternar"
     >
-      <span aria-hidden="true">{{ marcado ? '♥' : '♡' }}</span>
-      {{ marcado ? 'En favoritos' : 'Favorito' }}
+      <span v-if="compacto" aria-hidden="true">{{ marcado ? '★' : '☆' }}</span>
+      <template v-else>
+        <span aria-hidden="true">{{ marcado ? '♥' : '♡' }}</span>
+        {{ marcado ? 'En favoritos' : 'Favorito' }}
+      </template>
     </button>
     <RouterLink
       v-else
       :to="{ name: 'entrar', query: { volver: route.fullPath } }"
       class="texto-suave enlace-entrar"
-    >Entra para guardar favoritos</RouterLink>
+      :aria-label="compacto ? 'Entra para guardar favoritos' : undefined"
+      :title="compacto ? 'Entra para guardar favoritos' : undefined"
+    >
+      <span v-if="compacto" aria-hidden="true">☆</span>
+      <template v-else>Entra para guardar favoritos</template>
+    </RouterLink>
     <span v-if="error" class="error" role="alert">{{ error }}</span>
   </span>
 </template>
@@ -100,6 +109,49 @@ async function alternar() {
 
 .enlace-entrar {
   font-size: 14px;
+}
+
+.favorito-compacto .boton-corazon,
+.favorito-compacto .enlace-entrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-borde);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tinta);
+  text-decoration: none;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.favorito-compacto .boton-corazon.marcado {
+  color: var(--rosa-oscuro);
+}
+
+.favorito-compacto .boton-corazon:hover:not(:disabled),
+.favorito-compacto .enlace-entrar:hover {
+  background: var(--telon);
+  border-color: var(--telon);
+  color: #f2a51e;
+}
+
+.favorito-compacto .boton-corazon:hover:not(:disabled) > span,
+.favorito-compacto .enlace-entrar:hover > span {
+  display: none;
+}
+
+.favorito-compacto .boton-corazon:hover:not(:disabled)::after,
+.favorito-compacto .enlace-entrar:hover::after {
+  content: '★' / '';
+}
+
+.favorito-compacto .enlace-entrar:focus-visible {
+  outline: 2px solid var(--color-acento);
+  outline-offset: 2px;
 }
 
 .error {
