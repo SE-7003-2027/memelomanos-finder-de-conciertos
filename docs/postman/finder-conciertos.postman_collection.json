@@ -1015,6 +1015,69 @@
       ]
     },
     {
+      "name": "Artistas del usuario",
+      "item": [
+        {
+          "name": "Agregar artista manual",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Zoé\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/artistas",
+              "host": ["{{baseUrl}}"],
+              "path": ["usuarios", "me", "artistas"]
+            }
+          }
+        },
+        {
+          "name": "Listar mis artistas",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/artistas",
+              "host": ["{{baseUrl}}"],
+              "path": ["usuarios", "me", "artistas"]
+            }
+          }
+        },
+        {
+          "name": "Obtener mis artistas top",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/artistas-top?limite=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["usuarios", "me", "artistas-top"],
+              "query": [{ "key": "limite", "value": "20" }]
+            }
+          }
+        },
+        {
+          "name": "Eliminar artista del usuario",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/artistas?nombre=Zo%C3%A9",
+              "host": ["{{baseUrl}}"],
+              "path": ["usuarios", "me", "artistas"],
+              "query": [{ "key": "nombre", "value": "Zoé" }]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Limpieza",
       "item": [
         {

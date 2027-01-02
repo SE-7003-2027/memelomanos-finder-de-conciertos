@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   esCorreoValido,
   validarDatosUsuario,
+  validarDatosConcierto,
   validarPassword,
   LARGO_MINIMO_PASSWORD,
 } from '../validacion'
@@ -60,5 +61,41 @@ describe('validarPassword', () => {
   it('acepta una contraseña del largo minimo', () => {
     expect(LARGO_MINIMO_PASSWORD).toBe(8)
     expect(validarPassword('a'.repeat(LARGO_MINIMO_PASSWORD))).toBe('')
+  })
+})
+
+describe('validarDatosConcierto', () => {
+  const BASE = {
+    artista: 'Zoé',
+    fecha: '2026-10-15',
+    ciudad: 'CDMX',
+    lugar: 'Palacio de los Deportes',
+    soundcloudUrl: '',
+  }
+
+  it('acepta datos completos con o sin soundcloudUrl valida', () => {
+    expect(validarDatosConcierto(BASE)).toEqual({})
+    expect(
+      validarDatosConcierto({ ...BASE, soundcloudUrl: 'https://soundcloud.com/zoe-oficial' }),
+    ).toEqual({})
+    expect(
+      validarDatosConcierto({ ...BASE, soundcloudUrl: 'https://www.soundcloud.com/zoe' }),
+    ).toEqual({})
+  })
+
+  it('reporta campos obligatorios vacios y fecha invalida', () => {
+    const errores = validarDatosConcierto({ artista: ' ', fecha: '15/10/2026', ciudad: '', lugar: '' })
+    expect(errores.artista).toBeTruthy()
+    expect(errores.fecha).toBeTruthy()
+    expect(errores.ciudad).toBeTruthy()
+    expect(errores.lugar).toBeTruthy()
+  })
+
+  it('rechaza soundcloudUrl que no sea https de soundcloud.com', () => {
+    const errores = validarDatosConcierto({ ...BASE, soundcloudUrl: 'http://soundcloud.com/zoe' })
+    expect(errores.soundcloudUrl).toMatch(/soundcloud\.com/)
+
+    const erroresOtro = validarDatosConcierto({ ...BASE, soundcloudUrl: 'https://spotify.com/zoe' })
+    expect(erroresOtro.soundcloudUrl).toMatch(/soundcloud\.com/)
   })
 })
