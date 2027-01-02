@@ -150,6 +150,7 @@ public class ConciertoService {
     public Concierto crear(ConciertoRequest request) {
         Concierto concierto = new Concierto();
         copiarDatos(request, concierto);
+        completarImagen(concierto);
         return conciertoRepository.save(concierto);
     }
 
@@ -157,7 +158,17 @@ public class ConciertoService {
     public Concierto actualizar(Long id, ConciertoRequest request) {
         Concierto concierto = buscarPorId(id);
         copiarDatos(request, concierto);
+        completarImagen(concierto);
         return conciertoRepository.save(concierto);
+    }
+
+    // Un concierto sin imagen toma la de otro concierto del mismo artista.
+    private void completarImagen(Concierto concierto) {
+        if (concierto.getImagenUrl() == null && concierto.getArtista() != null) {
+            conciertoRepository
+                    .findFirstByArtistaIgnoreCaseAndImagenUrlIsNotNullOrderByIdAsc(concierto.getArtista())
+                    .ifPresent(otro -> concierto.setImagenUrl(otro.getImagenUrl()));
+        }
     }
 
     @Transactional
