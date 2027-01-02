@@ -45,6 +45,20 @@ describe('TarjetaConcierto', () => {
     }
   })
 
+  it.each(['05', '08'])('muestra el día %s con el cero inicial', (dia) => {
+    const wrapper = montar({ ...CONCIERTO, fecha: `2027-01-${dia}` })
+
+    expect(wrapper.get('.dia').text()).toBe(dia)
+  })
+
+  it('muestra la etiqueta Festival solo para eventos de ese tipo', () => {
+    const festival = montar({ ...CONCIERTO, tipo: 'FESTIVAL' })
+    const concierto = montar({ ...CONCIERTO, tipo: 'CONCIERTO' })
+
+    expect(festival.get('.etiqueta-festival').text()).toBe('Festival')
+    expect(concierto.find('.etiqueta-festival').exists()).toBe(false)
+  })
+
   it('usa la imagen predeterminada cuando el concierto no tiene imagenUrl', () => {
     const wrapper = montar({ ...CONCIERTO, imagenUrl: null })
 

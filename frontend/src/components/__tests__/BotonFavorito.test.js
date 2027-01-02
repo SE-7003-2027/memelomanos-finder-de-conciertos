@@ -48,6 +48,20 @@ describe('BotonFavorito', () => {
     })
   })
 
+  it('conserva el acceso a favoritos al mostrar la estrella', async () => {
+    const wrapper = montar()
+    await wrapper.setProps({ compacto: true })
+
+    const enlace = wrapper.getComponent(RouterLinkStub)
+    expect(enlace.text()).toBe('☆')
+    expect(enlace.attributes('aria-label')).toBe('Entra para guardar favoritos')
+    expect(enlace.props('to').name).toBe('entrar')
+
+    usuarioActual.usuario = { id: 1, nombre: 'Ana' }
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('button').attributes('aria-label')).toBe('Agregar Caifanes a favoritos')
+  })
+
   it('agrega a favoritos cuando el usuario tiene sesion y no estaba marcado', async () => {
     usuarioActual.usuario = { id: 1, nombre: 'Ana' }
     agregarFavorito.mockResolvedValue()

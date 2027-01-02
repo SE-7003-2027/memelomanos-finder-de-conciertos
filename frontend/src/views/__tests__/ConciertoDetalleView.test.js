@@ -74,11 +74,26 @@ describe('ConciertoDetalleView', () => {
 
     expect(wrapper.find('h1').text()).toBe('Zoé')
     expect(wrapper.text()).toContain('Palacio de los Deportes')
+    expect(wrapper.find('.cartel').exists()).toBe(false)
     expect(wrapper.find('.etiqueta-oficial').text()).toBe('Venta oficial')
     expect(wrapper.find('.etiqueta-reventa').text()).toBe('Reventa')
     expect(wrapper.text()).toContain('950')
     expect(wrapper.find('.boton-superboletos').attributes('href')).toBe('https://superboletos.ejemplo.com/zoe')
     expect(wrapper.find('.boton-viagogo').attributes('href')).toBe('https://viagogo.ejemplo.com/zoe')
+  })
+
+  it('muestra el cartel completo de un festival en el orden recibido', async () => {
+    const artistas = ['Zoé', 'Porter', 'Enjambre', 'Hello Seahorse!', 'Little Jesus']
+    obtenerConcierto.mockResolvedValue({ ...CONCIERTO, tipo: 'FESTIVAL', artistas })
+    obtenerUrlSuperboletos.mockResolvedValue({ urlBusqueda: null })
+    obtenerUrlViagogo.mockResolvedValue({ urlBusqueda: null })
+
+    const wrapper = montar()
+    await flushPromises()
+
+    const cartel = wrapper.get('.cartel')
+    expect(cartel.get('dt').text()).toBe('Cartel de artistas')
+    expect(cartel.findAll('li').map((elemento) => elemento.text())).toEqual(artistas)
   })
 
   it('mantiene el detalle visible aunque fallen Superboletos y Viagogo', async () => {

@@ -5,18 +5,19 @@ import { pedir } from './cliente'
 /**
  * GET /conciertos.
  * Los filtros vacíos se ignoran.
- * @param {{ artista?: string, ciudad?: string, fechaDesde?: string, fechaHasta?: string, pagina?: number, tamano?: number }} [filtros]
+ * @param {{ artista?: string, ciudad?: string, fechaDesde?: string, fechaHasta?: string, tipo?: 'CONCIERTO' | 'FESTIVAL' | '', pagina?: number, tamano?: number }} [filtros]
  */
 export function buscarConciertos({
   artista,
   ciudad,
   fechaDesde,
   fechaHasta,
+  tipo,
   pagina = 0,
   tamano = 20,
 } = {}) {
   return pedir('/conciertos', {
-    params: { artista, ciudad, fechaDesde, fechaHasta, pagina, tamano },
+    params: { artista, ciudad, fechaDesde, fechaHasta, tipo, pagina, tamano },
   })
 }
 

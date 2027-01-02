@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Viagogo">
+  <rect width="64" height="64" rx="14" fill="#6cbe1a"/>
+  <path fill="#ffffff" d="M10 19h44v8.5a4.5 4.5 0 0 0 0 9V45H10v-8.5a4.5 4.5 0 0 0 0-9V19z"/>
+  <path fill="#6cbe1a" d="M22.2 24.5h6.1l3.7 10.6 3.7-10.6h6.1l-7.2 15.8h-5.2l-7.2-15.8z"/>
+</svg>

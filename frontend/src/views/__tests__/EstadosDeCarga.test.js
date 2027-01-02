@@ -42,6 +42,7 @@ import {
   obtenerUrlViagogo,
 } from '@/api/conciertos'
 import { usuarioActual, recargarFavoritos } from '@/stores/usuario'
+import BarraBusqueda from '@/components/BarraBusqueda.vue'
 import ConciertosView from '../ConciertosView.vue'
 import ConciertoDetalleView from '../ConciertoDetalleView.vue'
 import PerfilView from '../PerfilView.vue'
@@ -102,7 +103,7 @@ describe('ConciertosView', () => {
 
     const wrapper = montar(ConciertosView)
     expect(wrapper.findAllComponents(TarjetaConciertoSkeleton)).toHaveLength(6)
-    expect(wrapper.find('.solo-lectores').text()).toBe('Buscando conciertos…')
+    expect(wrapper.find('.solo-lectores').text()).toBe('Buscando eventos…')
     expect(wrapper.find('section').attributes('aria-busy')).toBe('true')
 
     resolver({
@@ -117,6 +118,37 @@ describe('ConciertosView', () => {
     expect(wrapper.findAllComponents(TarjetaConciertoSkeleton)).toHaveLength(0)
     expect(wrapper.find('.tarjeta-real').text()).toBe('Zoé')
     expect(wrapper.find('section').attributes('aria-busy')).toBe('false')
+  })
+
+  it('aplica el tipo desde la primera página y lo conserva al paginar', async () => {
+    const festival = { ...CONCIERTO, id: 6, artista: 'Festival del Valle', tipo: 'FESTIVAL' }
+    buscarConciertos
+      .mockImplementation(async ({ tipo, pagina }) => ({
+        contenido: [tipo === 'FESTIVAL' ? festival : CONCIERTO],
+        pagina,
+        totalElementos: 21,
+        totalPaginas: 2,
+      }))
+    const wrapper = montar(ConciertosView)
+    await flushPromises()
+    const barra = wrapper.getComponent(BarraBusqueda)
+
+    barra.vm.$emit('buscar', { artista: 'Zoé', tipo: '' })
+    await flushPromises()
+    await wrapper.findAll('nav button')[1].trigger('click')
+    await flushPromises()
+
+    barra.vm.$emit('cambiar-tipo', 'FESTIVAL')
+    await flushPromises()
+    expect(buscarConciertos).toHaveBeenLastCalledWith({ artista: 'Zoé', tipo: 'FESTIVAL', pagina: 0, tamano: 20 })
+    expect(wrapper.get('h1').text()).toBe('Festivales')
+    expect(wrapper.get('.cantidad').text()).toBe('21 festivales encontrados')
+    expect(wrapper.get('.tarjeta-real').text()).toBe('Festival del Valle')
+
+    await wrapper.findAll('nav button')[1].trigger('click')
+    expect(buscarConciertos).toHaveBeenLastCalledWith({ artista: 'Zoé', tipo: 'FESTIVAL', pagina: 1, tamano: 20 })
+    await flushPromises()
+    wrapper.unmount()
   })
 
   it('quita los skeletons si la búsqueda falla', async () => {

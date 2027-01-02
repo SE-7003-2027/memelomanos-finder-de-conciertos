@@ -26,7 +26,7 @@ const fecha = computed(() => partesDeFecha(props.concierto.fecha))
 <template>
   <!-- Cada concierto se muestra como un boleto: foto, fecha y artista, y un
        talon separado por una linea perforada con las acciones. -->
-  <article class="tarjeta concierto">
+  <article class="tarjeta concierto" :class="{ festival: concierto.tipo === 'FESTIVAL' }">
     <img
       class="imagen-concierto"
       :src="concierto.imagenUrl || imagenPredeterminada"
@@ -39,12 +39,13 @@ const fecha = computed(() => partesDeFecha(props.concierto.fecha))
       class="cuerpo"
     >
       <time v-if="fecha" class="fecha" :datetime="concierto.fecha">
-        <span class="dia">{{ fecha.dia }}</span>
+        <span class="dia">{{ fecha.dia.padStart(2, '0') }}</span>
         <span class="mes">{{ fecha.mes }}</span>
         <span class="anio">{{ fecha.anio }}</span>
       </time>
 
       <div class="info">
+        <span v-if="concierto.tipo === 'FESTIVAL'" class="etiqueta-festival">Festival</span>
         <h2>{{ concierto.artista }}</h2>
         <p class="lugar">{{ concierto.lugar }}, {{ concierto.ciudad }}</p>
       </div>
@@ -53,22 +54,50 @@ const fecha = computed(() => partesDeFecha(props.concierto.fecha))
     <footer class="talon">
       <RouterLink
         :to="{ name: 'concierto-detalle', params: { id: concierto.id } }"
-        class="boton boton-primario"
+        class="boton boton-detalle"
       >
         Ver detalle
       </RouterLink>
-      <BotonFavorito :concierto="concierto" />
+      <BotonFavorito :concierto="concierto" compacto />
     </footer>
   </article>
 </template>
 
 <style scoped>
 .concierto {
+  --acento-evento: var(--rosa);
+  --tinta-acento: var(--rosa-oscuro);
+  --texto-sobre-acento: #fff;
   position: relative;
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) auto;
+  grid-template-columns: min(240px, 29%) minmax(0, 1fr) minmax(220px, 22%);
   padding: 0;
   overflow: hidden;
+  background-image: radial-gradient(#25101a0d 0.45px, transparent 0.75px);
+  background-size: 3px 4px;
+  transition: transform 160ms ease;
+}
+
+.concierto::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--acento-evento);
+}
+
+.concierto.festival {
+  --acento-evento: #f2a51e;
+  --tinta-acento: color-mix(in srgb, var(--naranja) 55%, var(--tinta));
+  --texto-sobre-acento: var(--tinta);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .concierto:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .imagen-concierto {
@@ -82,19 +111,20 @@ const fecha = computed(() => partesDeFecha(props.concierto.fecha))
 .cuerpo {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 16px;
   padding: 20px 24px;
   min-width: 0;
   color: inherit;
   text-decoration: none;
 }
 
-.cuerpo:hover h2 {
-  color: var(--rosa);
+.cuerpo:hover h2,
+.cuerpo:focus-visible h2 {
+  color: var(--tinta-acento);
 }
 
 .cuerpo:focus-visible {
-  outline: 2px solid var(--rosa);
+  outline: 2px solid var(--acento-evento);
   outline-offset: -4px;
 }
 
@@ -104,6 +134,8 @@ const fecha = computed(() => partesDeFecha(props.concierto.fecha))
   align-items: center;
   flex-shrink: 0;
   min-width: 64px;
+  padding-inline-end: 12px;
+  border-inline-end: 1px solid var(--color-borde);
   font-family: var(--fuente-cartel);
   line-height: 0.9;
 }
@@ -116,7 +148,7 @@ const fecha = computed(() => partesDeFecha(props.concierto.fecha))
 .mes {
   font-size: 22px;
   font-weight: 700;
-  color: var(--rosa);
+  color: var(--tinta-acento);
 }
 
 .anio {
@@ -135,6 +167,17 @@ const fecha = computed(() => partesDeFecha(props.concierto.fecha))
   font-size: clamp(1.75rem, 4vw, 2.25rem);
 }
 
+.etiqueta-festival {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--acento-evento);
+  color: var(--tinta);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
 .lugar {
   margin: 6px 0 0;
   color: var(--color-suave);
@@ -144,13 +187,29 @@ const fecha = computed(() => partesDeFecha(props.concierto.fecha))
    perforacion de un boleto de papel. */
 .talon {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: stretch;
-  gap: 10px;
-  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
   border-left: 2px dashed #cdb9a0;
+}
+
+.boton-detalle {
+  font-family: var(--fuente-cartel);
+  font-weight: 900;
+  font-size: 1.125rem;
+  background: var(--telon);
+  border-color: var(--telon);
+  color: var(--papel);
+}
+
+.boton-detalle:hover,
+.boton-detalle:focus-visible,
+.concierto:has(.cuerpo:hover, .cuerpo:focus-visible) .boton-detalle {
+  background: var(--acento-evento);
+  border-color: var(--acento-evento);
+  color: var(--texto-sobre-acento);
 }
 
 .talon::before,
@@ -183,9 +242,8 @@ const fecha = computed(() => partesDeFecha(props.concierto.fecha))
   }
 
   .talon {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
+    grid-template-columns: auto auto;
+    justify-content: center;
     border-left: 0;
     border-top: 2px dashed #cdb9a0;
   }
