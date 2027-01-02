@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import BotonFavorito from '@/components/BotonFavorito.vue'
 import ReproductorSoundCloud from '@/components/ReproductorSoundCloud.vue'
+import ArtistasSimilares from '@/components/ArtistasSimilares.vue'
 import { formatearFecha } from '@/utils/fechas'
 import { obtenerConcierto, obtenerUrlSuperboletos, obtenerUrlViagogo } from '@/api/conciertos'
 
@@ -243,6 +244,9 @@ try {
 
         <!-- Va aparte del artículo: si SoundCloud falla, el detalle no cambia (#82). -->
         <ReproductorSoundCloud :artista="concierto.artista" />
+
+        <!-- Last.fm (#158): si no hay datos o falla, no se muestra nada. -->
+        <ArtistasSimilares :artista="concierto.artista" />
       </template>
     </section>
   </div>
