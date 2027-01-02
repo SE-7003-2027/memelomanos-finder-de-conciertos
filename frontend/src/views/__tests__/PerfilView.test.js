@@ -40,7 +40,14 @@ import {
 import PerfilView from '../PerfilView.vue'
 
 function montar() {
-  return mount(PerfilView, { global: { stubs: { RouterLink: RouterLinkStub } } })
+  return mount(PerfilView, {
+    global: {
+      stubs: {
+        RouterLink: RouterLinkStub,
+        MiMusica: true,
+      },
+    },
+  })
 }
 
 function boton(wrapper, texto) {

@@ -14,7 +14,7 @@ import { RouterLink } from 'vue-router'
       </p>
 
       <img
-        src="/images/no-encontrado.png"
+        :src="'/images/no-encontrado.png'"
         alt="Perro buscando con lupa"
         class="imagen-error"
       />
