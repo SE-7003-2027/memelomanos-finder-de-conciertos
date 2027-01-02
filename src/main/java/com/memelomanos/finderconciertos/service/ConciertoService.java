@@ -72,6 +72,7 @@ public class ConciertoService {
             String ciudad,
             LocalDate fechaDesde,
             LocalDate fechaHasta,
+            Concierto.Tipo tipo,
             int pagina,
             int tamano) {
 
@@ -87,6 +88,10 @@ public class ConciertoService {
 
         Specification<Concierto> filtros =
                 construirFiltros(artista, ciudad, fechaDesde, fechaHasta);
+
+        if (tipo != null) {
+            filtros = filtros.and(ConciertoSpecifications.porTipo(tipo));
+        }
 
         PageRequest solicitud = PageRequest.of(
                 pagina,
@@ -181,5 +186,21 @@ public class ConciertoService {
         concierto.setCiudad(request.getCiudad());
         concierto.setLugar(request.getLugar());
         concierto.setSoundcloudUrl(request.getSoundcloudUrl());
+
+        // Los clientes anteriores no envían el tipo ni el cartel al editar.
+        if (request.getTipo() != null) {
+            concierto.setTipo(request.getTipo());
+        }
+        if (concierto.getTipo() == Concierto.Tipo.CONCIERTO) {
+            concierto.getArtistas().clear();
+        } else if (request.getArtistas() != null) {
+            concierto.getArtistas().clear();
+            for (String artista : request.getArtistas()) {
+                String nombre = artista.strip();
+                if (!concierto.getArtistas().contains(nombre)) {
+                    concierto.getArtistas().add(nombre);
+                }
+            }
+        }
     }
 }

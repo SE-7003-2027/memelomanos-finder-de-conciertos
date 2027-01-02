@@ -350,6 +350,8 @@ public class AgregadorConciertosService {
                 evento.ciudad(),
                 evento.lugar()
         );
+        concierto.setTipo(evento.tipo());
+        concierto.getArtistas().addAll(evento.artistas());
         concierto.setFuente(fuente);
         concierto.setIdExterno(evento.idExterno());
         concierto.setUrlCompra(evento.urlCompra());
@@ -361,6 +363,14 @@ public class AgregadorConciertosService {
     }
 
     private static void combinarDatos(Concierto destino, ConciertoExterno origen) {
+        if (origen.tipo() == Concierto.Tipo.FESTIVAL) {
+            destino.setTipo(Concierto.Tipo.FESTIVAL);
+            for (String artista : origen.artistas()) {
+                if (!destino.getArtistas().contains(artista)) {
+                    destino.getArtistas().add(artista);
+                }
+            }
+        }
         if (estaVacio(destino.getLugar()) && !estaVacio(origen.lugar())) {
             destino.setLugar(origen.lugar());
         }

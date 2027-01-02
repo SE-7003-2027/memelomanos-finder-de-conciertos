@@ -80,6 +80,9 @@ public class ManejadorGlobalDeExcepciones {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ErrorRespuesta> manejarTipoParametroIncorrecto(
             MethodArgumentTypeMismatchException ex) {
+        if ("tipo".equals(ex.getName())) {
+            return construir(HttpStatus.BAD_REQUEST, "El tipo debe ser CONCIERTO o FESTIVAL");
+        }
         return construir(
                 HttpStatus.BAD_REQUEST,
                 "El parámetro '" + ex.getName()

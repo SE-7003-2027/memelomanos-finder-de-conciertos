@@ -47,6 +47,7 @@ public class ConciertoController {
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaDesde,
         @RequestParam(required = false)
         @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaHasta,
+        @RequestParam(required = false) Concierto.Tipo tipo,
         @RequestParam(defaultValue = "0") int pagina,
         @RequestParam(defaultValue = "20") int tamano) {
 
@@ -67,7 +68,7 @@ public class ConciertoController {
     }
 
     return conciertoService.buscarPaginado(
-            artista, ciudad, fechaDesde, fechaHasta, pagina, tamano);
+            artista, ciudad, fechaDesde, fechaHasta, tipo, pagina, tamano);
     }
 
     @GetMapping("/conciertos/{id}")

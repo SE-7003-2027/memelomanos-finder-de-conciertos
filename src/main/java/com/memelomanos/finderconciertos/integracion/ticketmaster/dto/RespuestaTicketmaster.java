@@ -22,6 +22,7 @@ public record RespuestaTicketmaster(
             String name,
             String url,
             Fechas dates,
+            List<Clasificacion> classifications,
             @JsonProperty("_embedded") Recintos recintos,
             List<Imagen> images,
             List<RangoPrecio> priceRanges
@@ -50,7 +51,13 @@ public record RespuestaTicketmaster(
     public record Inicio(LocalDate localDate) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Recintos(List<Recinto> venues) {}
+    public record Recintos(List<Recinto> venues, List<Nombre> attractions) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Clasificacion(Nombre segment, Nombre genre, Nombre subGenre, Nombre type, Nombre subType) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Nombre(String name) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Recinto(String name, Ciudad city, Ubicacion location) {}

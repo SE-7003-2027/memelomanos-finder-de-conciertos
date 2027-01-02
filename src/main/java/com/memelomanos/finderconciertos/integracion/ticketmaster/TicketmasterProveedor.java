@@ -6,6 +6,8 @@ import com.memelomanos.finderconciertos.integracion.ProveedorConciertos;
 import com.memelomanos.finderconciertos.integracion.ticketmaster.dto.RespuestaTicketmaster.Evento;
 import com.memelomanos.finderconciertos.integracion.ticketmaster.dto.RespuestaTicketmaster.Fechas;
 import com.memelomanos.finderconciertos.integracion.ticketmaster.dto.RespuestaTicketmaster.Inicio;
+import com.memelomanos.finderconciertos.integracion.ticketmaster.dto.RespuestaTicketmaster.Nombre;
+import com.memelomanos.finderconciertos.model.Concierto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -14,10 +16,12 @@ import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Component
@@ -26,6 +30,9 @@ public class TicketmasterProveedor implements ProveedorConciertos {
     public static final String FUENTE = "TICKETMASTER";
     private static final Duration TIEMPO_CONEXION = Duration.ofSeconds(3);
     private static final Duration TIEMPO_LECTURA = Duration.ofSeconds(5);
+
+    private static final Pattern FESTIVAL = Pattern.compile("\\b(festival|festivals|festivales)\\b",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private final TicketmasterCliente cliente;
 
@@ -118,6 +125,7 @@ public class TicketmasterProveedor implements ProveedorConciertos {
         var ciudad = recinto == null ? null : recinto.city();
         var ubicacion = recinto == null ? null : recinto.location();
         var precio = primero(evento.priceRanges());
+        boolean festival = esFestival(evento);
 
         return new ConciertoExterno(
                 FUENTE,
@@ -130,8 +138,40 @@ public class TicketmasterProveedor implements ProveedorConciertos {
                 evento.urlImagenPrincipal(),
                 ubicacion == null ? null : ubicacion.latitude(),
                 ubicacion == null ? null : ubicacion.longitude(),
-                precio == null ? null : precio.min()
+                precio == null ? null : precio.min(),
+                festival ? Concierto.Tipo.FESTIVAL : Concierto.Tipo.CONCIERTO,
+                festival ? cartel(evento) : List.of()
         );
+    }
+
+    private static boolean esFestival(Evento evento) {
+        if (evento.classifications() != null) {
+            for (var categoria : evento.classifications()) {
+                if (categoria != null && (esFestival(categoria.segment()) || esFestival(categoria.genre())
+                        || esFestival(categoria.subGenre()) || esFestival(categoria.type())
+                        || esFestival(categoria.subType()))) {
+                    return true;
+                }
+            }
+        }
+        return evento.name() != null && FESTIVAL.matcher(evento.name()).find();
+    }
+
+    private static boolean esFestival(Nombre campo) {
+        return campo != null && campo.name() != null && FESTIVAL.matcher(campo.name()).find();
+    }
+
+    private static List<String> cartel(Evento evento) {
+        if (evento.recintos() == null || evento.recintos().attractions() == null) {
+            return List.of();
+        }
+        var artistas = new LinkedHashSet<String>();
+        for (var artista : evento.recintos().attractions()) {
+            if (artista != null && artista.name() != null && !artista.name().isBlank()) {
+                artistas.add(artista.name().strip());
+            }
+        }
+        return List.copyOf(artistas);
     }
 
     private static <T> T primero(List<T> elementos) {

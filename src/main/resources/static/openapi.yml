@@ -14,7 +14,7 @@ paths:
       summary: Buscar conciertos
       description: >
         Obtiene una página de conciertos disponibles.
-        Permite filtrar por artista, ciudad, fecha inicial y fecha final.
+        Permite filtrar por tipo de evento, artista, ciudad, fecha inicial y fecha final.
         Busca coincidencias parciales para artista y ciudad e ignora mayúsculas
         y minúsculas. Los filtros enviados se aplican conjuntamente.
         Las fechas son inclusivas y los resultados se ordenan por fecha ascendente.
@@ -24,10 +24,17 @@ paths:
       parameters:
         - name: artista
           in: query
-          description: Nombre del artista para filtrar los resultados
+          description: Busca por nombre del artista, del festival o de cualquier artista del cartel.
           required: false
           schema:
             type: string
+        - name: tipo
+          in: query
+          description: Si se omite, incluye conciertos y festivales.
+          required: false
+          schema:
+            type: string
+            enum: [CONCIERTO, FESTIVAL]
         - name: ciudad
           in: query
           description: Ciudad para filtrar los resultados
@@ -1008,7 +1015,16 @@ components:
           description: ID autogenerado del concierto
         artista:
           type: string
-          description: Nombre del artista o banda
+          description: Nombre del artista, banda o festival.
+        tipo:
+          type: string
+          enum: [CONCIERTO, FESTIVAL]
+          description: Tipo de evento.
+        artistas:
+          type: array
+          description: Artistas en orden de cartel. Para conciertos, la lista está vacía.
+          items:
+            type: string
         fecha:
           type: string
           format: date
@@ -1095,9 +1111,24 @@ components:
       properties:
         artista:
           type: string
-          description: Nombre del artista o banda
+          description: Nombre del artista, banda o festival.
           minLength: 1
           pattern: '\S'
+        tipo:
+          type: string
+          enum: [CONCIERTO, FESTIVAL]
+          description: >
+            Al crear, si se omite, se usa CONCIERTO. Al editar, se conserva el tipo
+            si se omite. Cambiar a CONCIERTO elimina el cartel.
+        artistas:
+          type: array
+          description: >
+            Cartel del festival. Si se omite al crear, queda vacío. Si se omite al editar,
+            se conserva el cartel anterior. Una lista vacía lo elimina.
+          items:
+            type: string
+            maxLength: 255
+            pattern: '\S'
         fecha:
           type: string
           format: date

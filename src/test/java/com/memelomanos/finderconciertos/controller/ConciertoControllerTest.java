@@ -71,7 +71,7 @@ public class ConciertoControllerTest {
     );
 
     when(conciertoService.buscarPaginado(
-            null, null, null, null, 0, 20))
+            null, null, null, null, null, 0, 20))
             .thenReturn(respuesta);
 
     mockMvc.perform(get("/api/v1/conciertos"))
@@ -81,6 +81,25 @@ public class ConciertoControllerTest {
             .andExpect(jsonPath("$.totalElementos").value(1))
             .andExpect(jsonPath("$.totalPaginas").value(1))
             .andExpect(jsonPath("$.contenido[0].artista").value("Coldplay"));
+    }
+
+    @Test
+    void buscarFiltraFestivalesPorTipo() throws Exception {
+        conciertoMock.setTipo(Concierto.Tipo.FESTIVAL);
+        when(conciertoService.buscarPaginado(null, null, null, null, Concierto.Tipo.FESTIVAL, 0, 20))
+                .thenReturn(new PaginaConciertosResponse(List.of(conciertoMock), 0, 20, 1, 1));
+
+        mockMvc.perform(get("/api/v1/conciertos").param("tipo", "FESTIVAL"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].tipo").value("FESTIVAL"));
+    }
+
+    @Test
+    void buscarRechazaUnTipoInvalido() throws Exception {
+        mockMvc.perform(get("/api/v1/conciertos").param("tipo", "INVALIDO"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").value("El tipo debe ser CONCIERTO o FESTIVAL"));
+        verifyNoInteractions(conciertoService);
     }
 
     @Test
@@ -131,7 +150,7 @@ public class ConciertoControllerTest {
     );
 
     when(conciertoService.buscarPaginado(
-            null, null, LocalDate.of(2026, 12, 1), null, 0, 20))
+            null, null, LocalDate.of(2026, 12, 1), null, null, 0, 20))
             .thenReturn(respuesta);
 
     mockMvc.perform(get("/api/v1/conciertos")
@@ -183,7 +202,7 @@ public class ConciertoControllerTest {
             List.of(conciertoMock), 2, 10, 25, 3);
 
     when(conciertoService.buscarPaginado(
-            null, null, null, null, 2, 10))
+            null, null, null, null, null, 2, 10))
             .thenReturn(respuesta);
 
     mockMvc.perform(get("/api/v1/conciertos")

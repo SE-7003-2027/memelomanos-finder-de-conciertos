@@ -33,6 +33,7 @@ el mismo PR.
 | Detalle de un concierto | Listo | Listo |
 | Búsqueda de conciertos por artista y ciudad | Listo | Listo |
 | Búsqueda de conciertos por fecha | Listo | Listo |
+| Festivales, cartel de artistas y filtro por tipo | Listo | Pendiente |
 | Imágenes de conciertos | Listo | Listo |
 | Opciones de compra de conciertos | Listo | Listo |
 | Alta, edición y baja de conciertos | Listo | — |
