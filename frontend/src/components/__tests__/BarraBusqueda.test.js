@@ -10,9 +10,14 @@ describe('BarraBusqueda', () => {
     await wrapper.find('#buscar-ciudad').setValue(' CDMX ')
     await wrapper.find('#buscar-fecha-desde').setValue('2026-06-01')
     await wrapper.find('#buscar-fecha-hasta').setValue('2026-06-30')
+    await wrapper.get('input[value="FESTIVAL"]').setValue()
+    expect(wrapper.emitted('cambiar-tipo')).toEqual([['FESTIVAL']])
+    expect(wrapper.emitted('buscar')).toBeUndefined()
+
     await wrapper.find('form').trigger('submit')
 
     expect(wrapper.emitted('buscar')).toEqual([[{
+      tipo: 'FESTIVAL',
       artista: 'Queen',
       ciudad: 'CDMX',
       fechaDesde: '2026-06-01',
@@ -28,6 +33,7 @@ describe('BarraBusqueda', () => {
     await wrapper.find('form').trigger('submit')
 
     expect(wrapper.emitted('buscar')).toEqual([[{
+      tipo: '',
       artista: '',
       ciudad: '',
       fechaDesde: '',
@@ -41,7 +47,8 @@ describe('BarraBusqueda', () => {
     const boton = wrapper.find('button[type="submit"]')
     expect(boton.text()).toBe('Buscando…')
     expect(boton.attributes('disabled')).toBeDefined()
-    for (const input of wrapper.findAll('input')) {
+    expect(wrapper.get('fieldset').attributes('disabled')).toBeDefined()
+    for (const input of wrapper.findAll('.campo input')) {
       expect(input.attributes('disabled')).toBeDefined()
     }
 

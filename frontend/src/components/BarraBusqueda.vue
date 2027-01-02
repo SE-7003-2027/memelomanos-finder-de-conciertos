@@ -8,9 +8,16 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['buscar'])
+const emit = defineEmits(['buscar', 'cambiar-tipo'])
+
+const tiposEvento = [
+  { valor: '', etiqueta: 'Todos' },
+  { valor: 'CONCIERTO', etiqueta: 'Conciertos' },
+  { valor: 'FESTIVAL', etiqueta: 'Festivales' },
+]
 
 const filtros = reactive({
+  tipo: '',
   artista: '',
   ciudad: '',
   fechaDesde: '',
@@ -21,6 +28,7 @@ function enviar() {
   if (props.cargando) return
 
   emit('buscar', {
+    tipo: filtros.tipo,
     artista: filtros.artista.trim(),
     ciudad: filtros.ciudad.trim(),
     fechaDesde: filtros.fechaDesde,
@@ -33,9 +41,23 @@ function enviar() {
   <form
     class="tarjeta buscador"
     role="search"
-    aria-label="Buscar conciertos"
+    aria-label="Buscar eventos"
     @submit.prevent="enviar"
   >
+    <fieldset class="tipos" :disabled="cargando">
+      <legend>Tipo de evento</legend>
+      <label v-for="tipo in tiposEvento" :key="tipo.valor">
+        <input
+          v-model="filtros.tipo"
+          type="radio"
+          name="tipo-evento"
+          :value="tipo.valor"
+          @change="emit('cambiar-tipo', tipo.valor)"
+        />
+        {{ tipo.etiqueta }}
+      </label>
+    </fieldset>
+
     <div class="campo">
       <label for="buscar-artista">Artista</label>
       <input
@@ -94,6 +116,21 @@ function enviar() {
   grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   gap: 16px;
   align-items: end;
+}
+
+.tipos {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tipos legend {
+  margin-bottom: 6px;
+  font-weight: 600;
 }
 
 .campo {

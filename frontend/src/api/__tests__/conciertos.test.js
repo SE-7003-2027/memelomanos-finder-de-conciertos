@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { establecerToken } from '@/api/cliente'
 import {
+  buscarConciertos,
   crearConcierto,
   actualizarConcierto,
   eliminarConcierto,
@@ -23,6 +24,20 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   establecerToken(null)
+})
+
+describe('buscarConciertos', () => {
+  it('envía el tipo al filtrar y lo omite al elegir Todos', async () => {
+    fetch.mockResolvedValue(respuestaJson(200, { contenido: [] }))
+
+    await buscarConciertos({ tipo: 'FESTIVAL', pagina: 1 })
+    await buscarConciertos({ tipo: '' })
+
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      '/api/v1/conciertos?tipo=FESTIVAL&pagina=1&tamano=20',
+      '/api/v1/conciertos?pagina=0&tamano=20',
+    ])
+  })
 })
 
 describe('api/conciertos (administración)', () => {

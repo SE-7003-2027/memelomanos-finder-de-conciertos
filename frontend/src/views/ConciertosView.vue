@@ -1,12 +1,18 @@
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { buscarConciertos } from '@/api/conciertos'
 import BarraBusqueda from '@/components/BarraBusqueda.vue'
 import TarjetaConcierto from '@/components/TarjetaConcierto.vue'
 import TarjetaConciertoSkeleton from '@/components/TarjetaConciertoSkeleton.vue'
 
 const SKELETONS = 6
+
+const textosPorTipo = {
+  '': { titulo: 'Eventos en vivo', singular: 'evento', plural: 'eventos' },
+  CONCIERTO: { titulo: 'Conciertos', singular: 'concierto', plural: 'conciertos' },
+  FESTIVAL: { titulo: 'Festivales', singular: 'festival', plural: 'festivales' },
+}
 
 const conciertos = ref([])
 const cargando = ref(true)
@@ -18,6 +24,10 @@ const totalElementos = ref(0)
 const totalPaginas = ref(0)
 
 const filtrosActuales = ref({})
+const textos = computed(() => textosPorTipo[filtrosActuales.value.tipo || ''])
+const textoCantidad = computed(() => totalElementos.value === 1
+  ? `1 ${textos.value.singular} encontrado`
+  : `${totalElementos.value} ${textos.value.plural} encontrados`)
 
 async function cargarConciertos(filtros = filtrosActuales.value, nuevaPagina = 0) {
   cargando.value = true
@@ -45,6 +55,10 @@ async function cargarConciertos(filtros = filtrosActuales.value, nuevaPagina = 0
   }
 }
 
+function cambiarTipo(tipo) {
+  cargarConciertos({ ...filtrosActuales.value, tipo })
+}
+
 function paginaAnterior() {
   if (pagina.value > 0 && !cargando.value) {
     cargarConciertos(filtrosActuales.value, pagina.value - 1)
@@ -65,25 +79,23 @@ onMounted(() => {
 <template>
   <div class="contenedor">
     <header class="cabecera">
-      <h1>Conciertos</h1>
-      <p class="texto-suave">
-        Encuentra tus próximos conciertos.
-      </p>
+      <h1>{{ textos.titulo }}</h1>
     </header>
 
     <BarraBusqueda
       :cargando="cargando"
       @buscar="cargarConciertos"
+      @cambiar-tipo="cambiarTipo"
     />
 
     <section
       class="resultados"
-      aria-label="Resultados de conciertos"
+      aria-label="Resultados de eventos"
       aria-live="polite"
       :aria-busy="cargando"
     >
       <template v-if="cargando">
-        <p class="solo-lectores">Buscando conciertos…</p>
+        <p class="solo-lectores">Buscando eventos…</p>
         <ul class="lista" aria-hidden="true">
           <li v-for="n in SKELETONS" :key="n">
             <TarjetaConciertoSkeleton />
@@ -98,15 +110,12 @@ onMounted(() => {
       <div v-else-if="!conciertos.length" class="tarjeta estado-vacio">
         <h2>Sin resultados</h2>
         <p class="texto-suave">
-          No se encontraron conciertos con esos criterios.
+          No se encontraron eventos con esos criterios.
         </p>
       </div>
 
       <template v-else>
-        <p class="texto-suave cantidad">
-          {{ totalElementos }}
-          {{ totalElementos === 1 ? 'concierto encontrado' : 'conciertos encontrados' }}
-        </p>
+        <p class="texto-suave cantidad">{{ textoCantidad }}</p>
 
         <ul class="lista">
           <li
@@ -150,10 +159,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.cabecera p {
-  margin: 8px 0 0;
-}
-
 .resultados {
   display: flex;
   flex-direction: column;
