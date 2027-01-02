@@ -1086,6 +1086,128 @@
           }
         },
         {
+          "name": "Importar historial de YouTube Music",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/historial/youtube",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "me",
+                "historial",
+                "youtube"
+              ]
+            },
+            "description": "Lee archivos JSON de Google Takeout. Cuenta las entradas con header YouTube Music y toma el artista de subtitles[0].name sin el sufijo - Topic. Elige src/test/resources/historial/watch-history.json en el campo archivos. Reemplaza solo los artistas con origen YOUTUBE. Para probar un 400, selecciona un JSON con estructura distinta a Takeout."
+          },
+          "response": [
+            {
+              "name": "Historial importado",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"reproduccionesLeidas\": 4,\n  \"artistasGuardados\": 3\n}"
+            },
+            {
+              "name": "Formato incompatible",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": 400,\n  \"error\": \"Bad Request\",\n  \"mensaje\": \"El archivo no tiene un formato de historial compatible. Sube un JSON del historial de YouTube Music exportado con Google Takeout.\",\n  \"timestamp\": \"2027-01-01T12:00:00Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Importar historial de CSV",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivos",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/me/historial/csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "me",
+                "historial",
+                "csv"
+              ]
+            },
+            "description": "Lee archivos CSV en UTF-8 con encabezado obligatorio artista,reproducciones. Elige src/test/resources/historial/valido.csv en el campo archivos. Reemplaza solo los artistas con origen CSV. Para probar un 400, selecciona sin-encabezado.csv."
+          },
+          "response": [
+            {
+              "name": "Historial importado",
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"reproduccionesLeidas\": 60,\n  \"artistasGuardados\": 3\n}"
+            },
+            {
+              "name": "Formato incompatible",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": 400,\n  \"error\": \"Bad Request\",\n  \"mensaje\": \"El archivo no tiene un formato de historial compatible. Sube un CSV UTF-8 con encabezado artista,reproducciones.\",\n  \"timestamp\": \"2027-01-01T12:00:00Z\"\n}"
+            }
+          ]
+        },
+        {
           "name": "Eliminar artista del usuario",
           "request": {
             "method": "DELETE",
