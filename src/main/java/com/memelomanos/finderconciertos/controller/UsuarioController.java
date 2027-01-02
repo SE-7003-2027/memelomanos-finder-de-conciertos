@@ -1,5 +1,7 @@
 package com.memelomanos.finderconciertos.controller;
 
+import com.memelomanos.finderconciertos.model.AgregarArtistaRequest;
+import com.memelomanos.finderconciertos.model.ArtistaUsuarioResponse;
 import com.memelomanos.finderconciertos.model.Concierto;
 import com.memelomanos.finderconciertos.model.FavoritoRequest;
 import com.memelomanos.finderconciertos.model.LoginRequest;
@@ -7,6 +9,7 @@ import com.memelomanos.finderconciertos.model.LoginResponse;
 import com.memelomanos.finderconciertos.model.RegistroRequest;
 import com.memelomanos.finderconciertos.model.Usuario;
 import com.memelomanos.finderconciertos.security.UsuarioAutenticado;
+import com.memelomanos.finderconciertos.service.ArtistaUsuarioService;
 import com.memelomanos.finderconciertos.service.UsuarioService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -25,10 +28,14 @@ import java.util.List;
 public class UsuarioController {
 
     private final UsuarioService usuarioService;
+    private final ArtistaUsuarioService artistaUsuarioService;
 
     @Autowired
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(
+            UsuarioService usuarioService,
+            ArtistaUsuarioService artistaUsuarioService) {
         this.usuarioService = usuarioService;
+        this.artistaUsuarioService = artistaUsuarioService;
     }
 
     @PostMapping("/usuarios/registro")
@@ -121,6 +128,35 @@ public class UsuarioController {
             @PathVariable Long conciertoId,
             @AuthenticationPrincipal UsuarioAutenticado yo) {
         usuarioService.quitarFavorito(yo.id(), conciertoId);
+    }
+
+    @GetMapping("/usuarios/me/artistas")
+    public List<ArtistaUsuarioResponse> listarMisArtistas(
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        return artistaUsuarioService.listarArtistas(yo.id());
+    }
+
+    @PostMapping("/usuarios/me/artistas")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ArtistaUsuarioResponse agregarMiArtista(
+            @Valid @RequestBody AgregarArtistaRequest request,
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        return artistaUsuarioService.agregarManual(yo.id(), request.nombre());
+    }
+
+    @DeleteMapping("/usuarios/me/artistas")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void eliminarMiArtista(
+            @RequestParam String nombre,
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        artistaUsuarioService.eliminarArtista(yo.id(), nombre);
+    }
+
+    @GetMapping("/usuarios/me/artistas-top")
+    public List<ArtistaUsuarioResponse> obtenerMisArtistasTop(
+            @RequestParam(defaultValue = "" + ArtistaUsuarioService.LIMITE_DEFECTO) int limite,
+            @AuthenticationPrincipal UsuarioAutenticado yo) {
+        return artistaUsuarioService.obtenerArtistasTop(yo.id(), limite);
     }
 
     public record MiFavoritoRequest(
