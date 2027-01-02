@@ -32,3 +32,29 @@ export function validarPassword(password) {
   }
   return ''
 }
+
+const PATRON_FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/
+// Misma regla que ConciertoRequest.soundcloudUrl en el backend (ADR-005).
+const PATRON_SOUNDCLOUD_URL = /^https:\/\/(www\.|m\.)?soundcloud\.com\/\S+$/
+
+/** Regresa un objeto con los errores por campo de un concierto; vacio si todo esta bien. */
+export function validarDatosConcierto({ artista, fecha, ciudad, lugar, soundcloudUrl } = {}) {
+  const errores = {}
+  if (!String(artista ?? '').trim()) {
+    errores.artista = 'Escribe el nombre del artista o banda.'
+  }
+  if (!PATRON_FECHA_ISO.test(String(fecha ?? '').trim())) {
+    errores.fecha = 'Selecciona una fecha válida.'
+  }
+  if (!String(ciudad ?? '').trim()) {
+    errores.ciudad = 'Escribe la ciudad.'
+  }
+  if (!String(lugar ?? '').trim()) {
+    errores.lugar = 'Escribe el lugar del concierto.'
+  }
+  const url = String(soundcloudUrl ?? '').trim()
+  if (url && !PATRON_SOUNDCLOUD_URL.test(url)) {
+    errores.soundcloudUrl = 'Debe ser una URL de soundcloud.com que empiece con https://.'
+  }
+  return errores
+}

@@ -13,6 +13,7 @@ import * as api from '@/api/usuarios'
 import { hayToken, pedir, establecerToken, ErrorApi } from '@/api/cliente'
 import {
   usuarioActual,
+  esAdmin,
   iniciarSesion,
   cerrarSesion,
   verificarPassword,
@@ -291,5 +292,43 @@ describe('datos y favoritos', () => {
 
     expect(api.quitarFavorito).toHaveBeenCalledWith(1)
     expect(usuarioActual.favoritos).toEqual([FAVORITOS[1]])
+  })
+})
+
+describe('rol y esAdmin', () => {
+  it('esAdmin es false sin sesion y con rol USUARIO', async () => {
+    expect(esAdmin.value).toBe(false)
+    expect(usuarioActual.rol).toBeNull()
+
+    api.iniciarSesion.mockResolvedValue({
+      token: crearToken({ usuarioId: USUARIO.id, rol: 'USUARIO' }),
+    })
+    api.obtenerUsuario.mockResolvedValue(USUARIO)
+    api.obtenerFavoritos.mockResolvedValue([])
+
+    await iniciarSesion('ana@correo.com', 'secreto123')
+
+    expect(usuarioActual.rol).toBe('USUARIO')
+    expect(esAdmin.value).toBe(false)
+  })
+
+  it('esAdmin es true cuando el JWT trae rol ADMIN y se limpia al cerrar sesion', async () => {
+    api.iniciarSesion.mockResolvedValue({
+      token: crearToken({ usuarioId: USUARIO.id, rol: 'ADMIN' }),
+    })
+    api.obtenerUsuario.mockResolvedValue(USUARIO)
+    api.obtenerFavoritos.mockResolvedValue([])
+
+    await iniciarSesion('ana@correo.com', 'secreto123')
+
+    expect(usuarioActual.rol).toBe('ADMIN')
+    expect(esAdmin.value).toBe(true)
+
+    actualizarDatos({ id: 7, nombre: 'Ana Admin', correo: 'admin@correo.com' })
+    expect(esAdmin.value).toBe(true)
+
+    cerrarSesion()
+    expect(usuarioActual.rol).toBeNull()
+    expect(esAdmin.value).toBe(false)
   })
 })
