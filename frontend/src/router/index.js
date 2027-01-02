@@ -39,6 +39,12 @@ const router = createRouter({
       component: () => import('@/views/PerfilView.vue'),
     },
     {
+      path: '/admin/conciertos',
+      name: 'admin-conciertos',
+      beforeEnter: verificarAccesoAdmin,
+      component: () => import('@/views/AdminConciertosView.vue'),
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'no-encontrado',
       component: () => import('@/views/NoEncontradoView.vue'),
