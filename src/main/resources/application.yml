@@ -51,6 +51,11 @@ proveedores:
     client-id: ${SOUNDCLOUD_CLIENT_ID:}
     client-secret: ${SOUNDCLOUD_CLIENT_SECRET:}
 
+lastfm:
+  api-key: ${LASTFM_API_KEY:}
+  api-url: https://ws.audioscrobbler.com/2.0/
+  timeout: 3s
+
 agregador:
   timeout: ${AGREGADOR_TIMEOUT:10s}
 
